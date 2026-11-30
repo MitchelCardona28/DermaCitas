@@ -4,13 +4,22 @@
 
 package com.mycompany.dermacitas;
 
-/**
- *
- * @author mitchel-cardona
- */
+import com.mycompany.dermacitas.view.LoginView;
+import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
+
+/** DermaCitas application entry point. */
 public class Dermacitas {
 
+    /** Starts the Swing application. */
     public static void main(String[] args) {
-        System.out.println("Hello World!");
+        SwingUtilities.invokeLater(() -> {
+            try {
+                UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+            } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException exception) {
+                // Use the platform-independent Swing look and feel.
+            }
+            new LoginView().setVisible(true);
+        });
     }
 }

@@ -1,1 +1,16 @@
 /home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/Dermacitas.java
+/home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/config/ConnectionFactory.java
+/home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/controller/AutenticacionController.java
+/home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/controller/CitaController.java
+/home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/controller/InventarioController.java
+/home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/dao/BitacoraDAO.java
+/home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/dao/CitaDAO.java
+/home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/dao/InventarioDAO.java
+/home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/dao/UsuarioDAO.java
+/home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/model/Cita.java
+/home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/model/MovimientoInventario.java
+/home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/model/Usuario.java
+/home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/security/PasswordHasher.java
+/home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/security/Role.java
+/home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/view/LoginView.java
+/home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/view/MainFrame.java

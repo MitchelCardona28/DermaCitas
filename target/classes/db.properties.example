@@ -1,0 +1,3 @@
+db.url=jdbc:mysql://localhost:3306/dermacitas?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+db.user=dermacitas_app
+db.password=change-me

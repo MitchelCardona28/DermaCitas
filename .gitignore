@@ -3,6 +3,7 @@
 
 # Log file
 *.log
+src/main/resources/db.properties
 
 # BlueJ files
 *.ctxt
