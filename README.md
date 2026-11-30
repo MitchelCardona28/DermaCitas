@@ -53,7 +53,6 @@ La clínica dermatológica atiende un flujo alto y heterogéneo de usuarios, ent
 La situación deseada requiere una plataforma integral que automatice la agenda y garantice el control del inventario dermatológico. Por ello, se propone desarrollar una aplicación en Java conectada a una base de datos relacional para resolver esta problemática.
 
 ## Diseño Metodológico
-### El proyecto utilizará Scrum como marco de trabajo para organizar el desarrollo de la
-solución. La elección responde a la necesidad de avanzar de manera incremental, revisar los resultados y ajustar las funcionalidades conforme se identifiquen necesidades durante el desarrollo; la Guía Scrum establece un ciclo de inspección y adaptación mediante Sprints e incrementos de valor (Schwaber & Sutherland, 2020).
+El proyecto utilizará Scrum como marco de trabajo para organizar el desarrollo de la solución. La elección responde a la necesidad de avanzar de manera incremental, revisar los resultados y ajustar las funcionalidades conforme se identifiquen necesidades durante el desarrollo; la Guía Scrum establece un ciclo de inspección y adaptación mediante Sprints e incrementos de valor (Schwaber & Sutherland, 2020).
 
 En este proyecto, Scrum no se aplica como una planificación paralela al cronograma, sino como el marco que organiza la ejecución de las cuatro fases definidas en la Tabla 1. La inspección y adaptación se realiza al cierre de cada fase, mediante la revisión del entregable correspondiente y el ajuste de las fases posteriores según los hallazgos.
