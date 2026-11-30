@@ -1,6 +1,8 @@
 -- Datos de prueba DermaCitas. Ejecutar después de sql/schema.sql.
--- Los hashes BCrypt son datos de ejemplo y no corresponden a credenciales
--- conocidas; generar hashes propios antes de usar este conjunto en producción.
+-- Los hashes bcrypt son marcadores de ejemplo, no credenciales conocidas.
+-- Aunque la aplicación verifica hashes bcrypt $2a$, estos valores no garantizan
+-- una contraseña de prueba utilizable; reemplazarlos por hashes reales antes
+-- de probar inicio de sesión y nunca usar estas cuentas en producción.
 USE dermacitas;
 START TRANSACTION;
 
@@ -33,12 +35,14 @@ INSERT INTO persona
 
 INSERT INTO usuario
 (id_usuario, id_persona, id_rol, nombre_usuario, contrasena_hash, estado) VALUES
-(1, 1, 1, 'admin_demo', '$2a$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZabcde', 'ACTIVO'),
+(1, 1, 1, 'admin_demo', '$2a$12$T//4Vy5l1YxvdqjLvXItiuvxZeU1abG//0mDKLDHIbTJ4rwI2NmOa', 'ACTIVO'),
 (2, 2, 2, 'recepcion_demo', '$2a$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZabcde', 'ACTIVO'),
 (3, 3, 3, 'dermatologo_uno', '$2a$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZabcde', 'ACTIVO'),
 (4, 4, 3, 'dermatologo_dos', '$2a$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZabcde', 'ACTIVO'),
 (5, 5, 4, 'paciente_demo', '$2a$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZabcde', 'ACTIVO'),
 (6, 6, 5, 'auditor_demo', '$2a$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZabcde', 'ACTIVO');
+
+UPDATE usuario u SET contrasena_hash = '$2a$12$T//4Vy5l1YxvdqjLvXItiuvxZeU1abG//0mDKLDHIbTJ4rwI2NmOa' WHERE u.id_persona = 1;
 
 INSERT INTO paciente (id_paciente, id_persona, fecha_registro, estado) VALUES
 (1, 5, '2026-10-01', 'ACTIVO'),

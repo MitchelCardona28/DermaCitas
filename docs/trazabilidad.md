@@ -33,7 +33,7 @@ Tabla 16 y secciones 4.2.2 a 4.2.6 de `PI_Dermacitas_Oficial.md`.
 
 | RNF | Implementación | Verificación |
 |---|---|---|
-| RNF-01 | `PasswordHasher` usa PBKDF2 con sal; validación fuerte; campo `JPasswordField` | Inspeccionar DB y ejecutar cambios con contraseñas válidas/inválidas |
+| RNF-01 | `PasswordHasher` usa BCrypt con sal; validación fuerte; campo `JPasswordField` | Inspeccionar DB y ejecutar cambios con contraseñas válidas/inválidas |
 | RNF-02 | Autorización por `Role` antes de ejecutar operaciones restringidas | Casos por cada rol sobre cada CU |
 | RNF-03 | Consultas propias del paciente; reportes agregados del auditor | Inspeccionar SQL y respuestas por rol |
 | RNF-04 | Esquema 3FN con PK, FK, NOT NULL, UNIQUE y CHECK | Revisar DDL y probar datos inválidos |

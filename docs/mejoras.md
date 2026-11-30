@@ -8,7 +8,7 @@ de DermaCitas.
 | Rendimiento | Mantener índices sobre FK, fecha/estado de cita, nombre/estado de producto y fecha de movimientos | RNF-06 | Las consultas de disponibilidad, agenda e inventario deben responder en máximo 3 segundos |
 | Rendimiento | Reutilizar conexiones con un pool JDBC | RNF-06, RNF-09 | La arquitectura propone centralizar la conexión y tolerar pérdida de disponibilidad |
 | Rendimiento | Caché local de especialidades y servicios | RF-10, RF-11, RNF-06 | Reduce consultas repetidas de catálogos sin modificar las reglas de disponibilidad |
-| Seguridad | Migrar el PBKDF2 actual a BCrypt/Jackson BCrypt si el ecosistema Maven lo admite | RNF-01 | Mantiene hash con sal y puede adaptarse a coste configurable |
+| Seguridad | Mantener BCrypt con costo de trabajo configurable y revisar el costo al cambiar contraseñas | RNF-01 | Mantiene hash con sal y permite ajustar el esfuerzo de cálculo |
 | Seguridad | Agregar bloqueo temporal por intentos fallidos | RF-01, RNF-01, RNF-02 | Refuerza autenticación sin crear datos o actores nuevos |
 | Seguridad | Restringir acciones por política central basada en `Role` | RF-02, RNF-02, RN-11 | Evita validaciones dispersas en las vistas |
 | Seguridad | Proteger `bitacora` con permisos y disparadores de solo inserción | RF-25, RNF-12, RN-12 | Impide modificar operaciones críticas ya registradas |
