@@ -1,12 +1,12 @@
 # Casos de prueba
 
-## Estado y limitación de ejecución
+## Estado de ejecución
 
-**Estado** usa exclusivamente `Pendiente`, `Aprobado` o `Fallido`. Todos los casos comienzan como `Pendiente`: los archivos solicitados `PI_Dermacitas_Oficial.md` y `Master_Prompt_Txt.txt` no están disponibles y, por ello, no se conocen los flujos, criterios de aceptación ni métricas asociados a los identificadores. No se deben marcar como aprobados o fallidos hasta obtener la especificación y ejecutar las verificaciones.
+**Estado** usa exclusivamente `Pendiente`, `Aprobado` o `Fallido`. Todos los casos comienzan como `Pendiente` y deben cambiarse únicamente después de ejecutar la verificación contra `PI_Dermacitas_Oficial.md`.
 
-Los casos CP-001–CP-046 reservan cobertura para el flujo normal y alternativo de cada CU-01–CU-23; CP-047–CP-062 para RN-01–RN-16; CP-063–CP-070 para los RNF solicitados. Los procedimientos y resultados se expresan deliberadamente como verificaciones contra la especificación pendiente, en vez de inventar pasos de negocio. Para ejecutar cada caso, completar sus datos a partir de la fuente oficial y registrar evidencia.
+Los casos CP-001–CP-046 cubren el flujo normal y alternativo de CU-01–CU-23; CP-047–CP-062 cubren RN-01–RN-16; CP-063–CP-070 cubren RNF-01, RNF-04, RNF-05, RNF-06, RNF-07, RNF-08, RNF-09 y RNF-12.
 
-| ID | Requisito | Flujo / objetivo | Precondición y pasos | Resultado esperado | Estado |
+| ID Caso | Requerimiento / CU asociado | Descripción | Datos de entrada | Resultado esperado | Estado |
 |---|---|---|---|---|---|
 | CP-001 | CU-01 | Flujo normal | Recuperar el flujo normal oficial; preparar sus precondiciones y ejecutar los pasos en orden. | El resultado coincide con el flujo normal y sus criterios oficiales. | Pendiente |
 | CP-002 | CU-01 | Flujo alternativo | Recuperar cada alternativa oficial; preparar la condición que la activa y ejecutar sus pasos. | Se sigue la alternativa prevista y se obtiene el resultado especificado. | Pendiente |
@@ -81,4 +81,4 @@ Los casos CP-001–CP-046 reservan cobertura para el flujo normal y alternativo 
 
 ## Registro de ejecución
 
-Al ejecutar, añadir la fecha, responsable, entorno, evidencia observada y referencia del defecto (si aplica) para cada CP. Cambiar `Estado` a `Aprobado` o `Fallido` solo con base en el resultado observado frente al criterio oficial; mientras falte dicho criterio, mantener `Pendiente`.
+Al ejecutar, añadir la fecha, responsable, entorno, evidencia observada y referencia del defecto (si aplica) para cada CP. Cambiar `Estado` a `Aprobado` o `Fallido` solo con base en el resultado observado frente a la Tabla 9 y a los criterios RN/RNF oficiales.

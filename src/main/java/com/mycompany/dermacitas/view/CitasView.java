@@ -1,0 +1,291 @@
+package com.mycompany.dermacitas.view;
+
+import com.mycompany.dermacitas.controller.CitaController;
+import com.mycompany.dermacitas.model.Cita;
+import com.mycompany.dermacitas.model.Usuario;
+import com.mycompany.dermacitas.security.Role;
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.table.DefaultTableModel;
+
+/** Appointment screen for CU-09 to CU-15. */
+public class CitasView extends JPanel {
+    private final Usuario usuario;
+    private final CitaController controller = new CitaController();
+    private final DefaultTableModel tableModel = new DefaultTableModel(
+            new Object[]{"ID", "Paciente", "Dermatólogo", "Servicio", "Consultorio",
+                "Fecha", "Hora", "Estado"}, 0) {
+        @Override
+        public boolean isCellEditable(int row, int column) {
+            return false;
+        }
+    };
+    private final JTable table = new JTable(tableModel);
+    private final JTextField dateField = new JTextField(LocalDate.now().toString(), 10);
+    private final JTextField patientField = new JTextField(5);
+    private final JComboBox<Choice> dermatologistField = new JComboBox<>();
+    private final JComboBox<Choice> serviceField = new JComboBox<>();
+    private final JComboBox<Choice> officeField = new JComboBox<>();
+    private final JTextField timeField = new JTextField("09:00", 5);
+
+    public CitasView(Usuario usuario) {
+        super(new BorderLayout(8, 8));
+        this.usuario = usuario;
+        add(new JLabel(titleForRole()), BorderLayout.NORTH);
+        add(new JScrollPane(table), BorderLayout.CENTER);
+        add(buildControls(), BorderLayout.SOUTH);
+        if (usuario.getRole() != Role.PACIENTE) {
+            patientField.setToolTipText("Id del paciente");
+        }
+        cargarOpciones();
+        cargar();
+    }
+
+    private String titleForRole() {
+        return switch (usuario.getRole()) {
+            case DERMATOLOGO -> "Agenda diaria del dermatólogo";
+            case PACIENTE -> "Mis citas";
+            case AUDITOR -> "Disponibilidad y agenda agregada";
+            default -> "Agenda de citas";
+        };
+    }
+
+    private JPanel buildControls() {
+        JPanel root = new JPanel(new BorderLayout(4, 4));
+        JPanel query = new JPanel(new FlowLayout(FlowLayout.LEADING));
+        query.add(new JLabel("Fecha (AAAA-MM-DD)"));
+        query.add(dateField);
+        JButton refresh = new JButton("Consultar");
+        refresh.addActionListener(event -> cargar());
+        query.add(refresh);
+        root.add(query, BorderLayout.NORTH);
+
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEADING));
+        if (usuario.getRole() == Role.ADMINISTRADOR
+                || usuario.getRole() == Role.RECEPCIONISTA
+                || usuario.getRole() == Role.PACIENTE) {
+            if (usuario.getRole() != Role.PACIENTE) {
+                actions.add(new JLabel("Paciente ID"));
+                actions.add(patientField);
+            }
+            actions.add(new JLabel("Dermatólogo"));
+            actions.add(dermatologistField);
+            actions.add(new JLabel("Servicio"));
+            actions.add(serviceField);
+            actions.add(new JLabel("Consultorio"));
+            actions.add(officeField);
+            actions.add(new JLabel("Hora"));
+            actions.add(timeField);
+            JButton book = new JButton("Agendar");
+            book.addActionListener(event -> agendar());
+            actions.add(book);
+
+            if (usuario.getRole() == Role.ADMINISTRADOR
+                    || usuario.getRole() == Role.RECEPCIONISTA) {
+                JButton cancel = new JButton("Cancelar seleccionada");
+                cancel.addActionListener(event -> cancelar());
+                actions.add(cancel);
+                JButton reschedule = new JButton("Reprogramar seleccionada");
+                reschedule.addActionListener(event -> reprogramar());
+                actions.add(reschedule);
+                JButton checkIn = new JButton("Registrar ingreso");
+                checkIn.addActionListener(event -> cambiarEstado("ASISTIDA"));
+                actions.add(checkIn);
+                JButton noShow = new JButton("No asistió");
+                noShow.addActionListener(event -> cambiarEstado("NO_ASISTIDA"));
+                actions.add(noShow);
+            }
+        }
+        if (usuario.getRole() == Role.DERMATOLOGO
+                || usuario.getRole() == Role.ADMINISTRADOR) {
+            JButton attended = new JButton("Atendida");
+            attended.addActionListener(event -> cambiarEstado("ATENDIDA"));
+            actions.add(attended);
+            JButton notAttended = new JButton("No atendida");
+            notAttended.addActionListener(event -> cambiarEstado("NO_ATENDIDA"));
+            actions.add(notAttended);
+        }
+        if (usuario.getRole() == Role.PACIENTE) {
+            JButton cancel = new JButton("Cancelar seleccionada");
+            cancel.addActionListener(event -> cancelar());
+            actions.add(cancel);
+            JButton reschedule = new JButton("Reprogramar seleccionada");
+            reschedule.addActionListener(event -> reprogramar());
+            actions.add(reschedule);
+        }
+        root.add(new JScrollPane(actions), BorderLayout.CENTER);
+        return root;
+    }
+
+    private void cargar() {
+        try {
+            tableModel.setRowCount(0);
+            List<Cita> citas;
+            if (usuario.getRole() == Role.PACIENTE) {
+                citas = controller.misCitas(usuario);
+            } else {
+                citas = controller.agendaDiaria(usuario, parseDate(), null);
+            }
+            for (Cita cita : citas) {
+                tableModel.addRow(new Object[]{
+                    cita.id(), cita.idPaciente(), cita.idDermatologo(),
+                    cita.idServicio(), cita.idConsultorio(), cita.fecha(),
+                    cita.horaInicio(), cita.estado()
+                });
+            }
+        } catch (IllegalArgumentException exception) {
+            message(exception.getMessage(), JOptionPane.WARNING_MESSAGE);
+        } catch (SQLException | SecurityException exception) {
+            message("No fue posible consultar citas. Revise la conexión y permisos.",
+                    JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void cargarOpciones() {
+        try {
+            addOptions(dermatologistField, controller.dermatologosActivos(usuario));
+            addOptions(serviceField, controller.serviciosActivos(usuario));
+            addOptions(officeField, controller.consultoriosActivos(usuario));
+        } catch (SQLException | SecurityException exception) {
+            message("No fue posible cargar los catálogos de agendamiento.",
+                    JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void addOptions(JComboBox<Choice> combo, List<Object[]> rows) {
+        combo.removeAllItems();
+        for (Object[] row : rows) {
+            combo.addItem(new Choice((Integer) row[0], (String) row[1]));
+        }
+    }
+
+    private void agendar() {
+        try {
+            Choice dermatologist = (Choice) dermatologistField.getSelectedItem();
+            Choice service = (Choice) serviceField.getSelectedItem();
+            Choice office = (Choice) officeField.getSelectedItem();
+            if (dermatologist == null || service == null || office == null) {
+                throw new IllegalArgumentException(
+                        "No hay profesionales, servicios o consultorios activos");
+            }
+            LocalDate date = parseDate();
+            LocalTime time = LocalTime.parse(timeField.getText().trim());
+            Cita cita;
+            if (usuario.getRole() == Role.PACIENTE) {
+                cita = controller.agendarParaMi(usuario, dermatologist.id(),
+                        service.id(), office.id(), date, time);
+            } else {
+                int patientId = Integer.parseInt(patientField.getText().trim());
+                cita = controller.agendar(usuario, patientId, dermatologist.id(),
+                        service.id(), office.id(), date, time);
+            }
+            message("Cita " + cita.id() + " registrada.", JOptionPane.INFORMATION_MESSAGE);
+            cargar();
+        } catch (NumberFormatException exception) {
+            message("Los identificadores deben ser números enteros.",
+                    JOptionPane.WARNING_MESSAGE);
+        } catch (IllegalArgumentException exception) {
+            message(exception.getMessage(), JOptionPane.WARNING_MESSAGE);
+        } catch (SQLException exception) {
+            message("No fue posible guardar la cita. Revise la conexión.",
+                    JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void cancelar() {
+        Integer idCita = selectedId();
+        if (idCita == null) {
+            return;
+        }
+        String motivo = JOptionPane.showInputDialog(this,
+                "Motivo de cancelación (obligatorio):");
+        if (motivo == null) {
+            return;
+        }
+        try {
+            controller.cancelar(usuario, idCita, motivo);
+            cargar();
+        } catch (SQLException | IllegalArgumentException | SecurityException exception) {
+            message(exception.getMessage(), JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
+    private void reprogramar() {
+        Integer idCita = selectedId();
+        if (idCita == null) {
+            return;
+        }
+        JTextField date = new JTextField(dateField.getText(), 10);
+        JTextField time = new JTextField(timeField.getText(), 5);
+        JPanel form = new JPanel(new FlowLayout());
+        form.add(new JLabel("Nueva fecha"));
+        form.add(date);
+        form.add(new JLabel("Nueva hora"));
+        form.add(time);
+        if (JOptionPane.showConfirmDialog(this, form, "Reprogramar",
+                JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
+            return;
+        }
+        try {
+            controller.reprogramar(usuario, idCita,
+                    LocalDate.parse(date.getText().trim()),
+                    LocalTime.parse(time.getText().trim()));
+            cargar();
+        } catch (SQLException | IllegalArgumentException | SecurityException exception) {
+            message(exception.getMessage(), JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
+    private void cambiarEstado(String estado) {
+        Integer idCita = selectedId();
+        if (idCita == null) {
+            return;
+        }
+        try {
+            if (estado.equals("ASISTIDA")) {
+                controller.registrarIngreso(usuario, idCita);
+            } else {
+                controller.registrarEstado(usuario, idCita, estado);
+            }
+            cargar();
+        } catch (SQLException | IllegalArgumentException | SecurityException exception) {
+            message(exception.getMessage(), JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
+    private Integer selectedId() {
+        int selected = table.getSelectedRow();
+        if (selected < 0) {
+            message("Seleccione una cita.", JOptionPane.WARNING_MESSAGE);
+            return null;
+        }
+        return (Integer) tableModel.getValueAt(table.convertRowIndexToModel(selected), 0);
+    }
+
+    private LocalDate parseDate() {
+        return LocalDate.parse(dateField.getText().trim());
+    }
+
+    private void message(String text, int type) {
+        JOptionPane.showMessageDialog(this, text, "DermaCitas", type);
+    }
+
+    private record Choice(int id, String label) {
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
+}

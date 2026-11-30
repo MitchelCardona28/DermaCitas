@@ -1,0 +1,11 @@
+-------------------------------------------------------------------------------
+Test set: com.mycompany.dermacitas.config.DatabaseConnectionTest
+-------------------------------------------------------------------------------
+Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 0.415 s <<< FAILURE! -- in com.mycompany.dermacitas.config.DatabaseConnectionTest
+com.mycompany.dermacitas.config.DatabaseConnectionTest.connectsToConfiguredMySqlDatabase -- Time elapsed: 0.400 s <<< FAILURE!
+java.lang.AssertionError: Expected at least 50 seed rows in cita and 30 in producto; found cita=8, producto=5
+	at com.mycompany.dermacitas.config.DatabaseConnectionTest.connectsToConfiguredMySqlDatabase(DatabaseConnectionTest.java:57)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+

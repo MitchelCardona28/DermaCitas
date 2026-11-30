@@ -1,5 +1,20 @@
 # DermaCitas
 
+## Ejecución técnica
+
+1. Instalar Java 25 y Maven.
+2. Ejecutar `sql/schema.sql` y luego `sql/seed.sql` en MySQL 8.0.
+3. Copiar `src/main/resources/db.properties.example` a
+   `src/main/resources/db.properties` y configurar las credenciales.
+4. Ejecutar `mvn test`.
+5. Ejecutar `mvn exec:java`.
+
+Las citas de pacientes requieren al menos 24 horas para cancelar y 6 horas para
+reprogramar. Las cuentas de Administrador y Recepcionista pueden realizar estas
+operaciones sin ese umbral.
+
+Los entregables de trazabilidad y prueba están en `docs/`.
+
 ## Resumen
 Este proyecto integrador aborda la problemática del agendamiento manual de citas y el descontrol de inventario de productos e insumos en clínicas dermatológicas, situaciones que generan congestión telefónica, demoras y quiebres de stock. Para optimizar estos procesos, se plantea el diseño e implementación de una aplicación orientada a objetos en Java conectada a una base de
 datos relacional MySQL 8.0. La metodología comprende el análisis de requisitos, diseño de arquitectura, desarrollo y validación funcional. Como resultado, se proyecta un sistema centralizado que automatiza el agendamiento y cancelación de citas y garantiza un control preciso del inventario.
