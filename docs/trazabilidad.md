@@ -29,6 +29,16 @@ Tabla 16 y secciones 4.2.2 a 4.2.6 de `PI_Dermacitas_Oficial.md`.
 | RF-25 | CU-23 | `BitacoraController` | `BitacoraDAO`, `RegistroBitacora` | `BitacoraView` |
 | RF-26 | CU-03, CU-12, CU-15 | Controladores autorizados | DAOs con operaciones lógicas | Todas las vistas según rol |
 
+## Componentes transversales
+
+| Componente | Paquete | Responsabilidad | Requerimientos |
+|---|---|---|---|
+| `ConnectionFactory` | `config` | Pool HikariCP con parámetros externos en `db.properties` | RNF-06, RNF-09, RNF-11 |
+| `TransactionManager` | `config` | Ejecución atómica de unidades de trabajo; único punto con `setAutoCommit`/`commit`/`rollback` | RNF-05, RNF-10, RN-09, RN-16 |
+| `BitacoraDAO` | `dao` | Inserción de bitácora dentro de la transacción del caso de uso | RF-25, RN-12, RNF-12 |
+| `PasswordHasher` | `security` | BCrypt con sal y verificación de política de contraseña | RNF-01 |
+| `SwingStyle` | `view` | Tipografía, espaciado y estilo de tablas FlatLaf compartidos | RNF-08, RNF-10 |
+
 # Trazabilidad RNF
 
 | RNF | Implementación | Verificación |
@@ -37,11 +47,11 @@ Tabla 16 y secciones 4.2.2 a 4.2.6 de `PI_Dermacitas_Oficial.md`.
 | RNF-02 | Autorización por `Role` antes de ejecutar operaciones restringidas | Casos por cada rol sobre cada CU |
 | RNF-03 | Consultas propias del paciente; reportes agregados del auditor | Inspeccionar SQL y respuestas por rol |
 | RNF-04 | Esquema 3FN con PK, FK, NOT NULL, UNIQUE y CHECK | Revisar DDL y probar datos inválidos |
-| RNF-05 | Transacciones en citas, reprogramación, inventario y administración de personal/horarios | Error y concurrencia con rollback/commit |
+| RNF-05 | `TransactionManager` centraliza `setAutoCommit(false)`/`commit`/`rollback` para citas, reprogramación, inventario, personal, horarios y baja de dermatólogo; todas las DAO delegan en él | Error y concurrencia con rollback/commit (CP-077 a CP-081, `TransactionAtomicityTest`) |
 | RNF-06 | Índices en citas, inventario y movimientos | Medir disponibilidad, agenda e inventario con datos representativos |
 | RNF-07 | Búsqueda documental e historial en panel único | Cronometrar ingreso e historial |
 | RNF-08 | Validación Swing y controladores | Probar obligatorios, fechas, horas y cantidades |
 | RNF-09 | Captura `SQLException` y mensajes sin cierre abrupto | Desconexión controlada |
-| RNF-10 | MVC/DAO, Javadoc y convenciones Java | Revisión estructural |
+| RNF-10 | MVC/DAO, Javadoc y convenciones Java; acceso transaccional único vía `config.TransactionManager` | Revisión estructural |
 | RNF-11 | `db.properties` externo y JVM compatible | Ejecutar en más de un SO |
 | RNF-12 | `trg_bitacora_no_update` y `trg_bitacora_no_delete` | Intentar UPDATE/DELETE |

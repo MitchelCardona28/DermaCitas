@@ -11,7 +11,6 @@ import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.sql.SQLException;
 import java.time.LocalTime;
-import java.util.List;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
@@ -42,6 +41,7 @@ public class AgendaAdministracionView extends JPanel {
         tabs.addTab("Consultorios y horarios", schedulePanel());
         add(tabs, BorderLayout.CENTER);
         cargar();
+        SwingStyle.apply(this);
     }
 
     private JPanel doctorPanel() {

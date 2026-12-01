@@ -16,7 +16,6 @@ import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JPasswordField;
 import javax.swing.JTabbedPane;
 import javax.swing.JTextField;
 
@@ -35,6 +34,7 @@ public class PacienteView extends JPanel {
             tabs.addTab("Registrar paciente", buildRegistration());
         }
         add(tabs, java.awt.BorderLayout.CENTER);
+        SwingStyle.apply(this);
     }
 
     private JPanel buildLookup() {

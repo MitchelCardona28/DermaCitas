@@ -1,6 +1,7 @@
 package com.mycompany.dermacitas.dao;
 
 import com.mycompany.dermacitas.config.ConnectionFactory;
+import com.mycompany.dermacitas.config.TransactionManager;
 import com.mycompany.dermacitas.model.Persona;
 import com.mycompany.dermacitas.model.Usuario;
 import com.mycompany.dermacitas.model.UsuarioResumen;
@@ -52,9 +53,9 @@ public class UsuarioDAO {
             throw new IllegalArgumentException("Rol de personal no permitido");
         }
         String passwordHash = PasswordHasher.hash(temporaryPassword);
-        try (Connection connection = ConnectionFactory.getConnection()) {
-            connection.setAutoCommit(false);
-            try {
+        try {
+            return TransactionManager.inTransaction("crear cuenta de personal",
+                    connection -> {
                 int idPersona = insertPersona(connection, persona);
                 String sql = """
                         INSERT INTO usuario
@@ -81,14 +82,8 @@ public class UsuarioDAO {
                 }
                 bitacoraDAO.insert(connection, actorId, "CREAR",
                         "usuario", idUsuario, "Cuenta de personal creada");
-                connection.commit();
                 return idUsuario;
-            } catch (SQLException | RuntimeException exception) {
-                connection.rollback();
-                throw exception;
-            } finally {
-                connection.setAutoCommit(true);
-            }
+            });
         } finally {
             java.util.Arrays.fill(temporaryPassword, '\0');
         }
@@ -107,8 +102,8 @@ public class UsuarioDAO {
                     SELECT id_rol FROM rol WHERE nombre IN ('Recepcionista', 'Auditor')
                   )
                 """;
-        try (Connection connection = ConnectionFactory.getConnection()) {
-            connection.setAutoCommit(false);
+        TransactionManager.runAtomically("cambiar estado de cuenta de personal",
+                connection -> {
             try (PreparedStatement statement = connection.prepareStatement(sql)) {
                 statement.setString(1, estado);
                 statement.setInt(2, idUsuario);
@@ -117,14 +112,9 @@ public class UsuarioDAO {
                 }
                 bitacoraDAO.insert(connection, actorId, "MODIFICAR",
                         "usuario", idUsuario, "Estado cambiado a " + estado);
-                connection.commit();
-            } catch (SQLException | RuntimeException exception) {
-                connection.rollback();
-                throw exception;
-            } finally {
-                connection.setAutoCommit(true);
             }
-        }
+            return null;
+        });
     }
 
     public void actualizarPersonal(int idUsuario, String username, String roleName,
@@ -133,51 +123,44 @@ public class UsuarioDAO {
         if (!"Recepcionista".equals(roleName) && !"Auditor".equals(roleName)) {
             throw new IllegalArgumentException("Rol de personal no permitido");
         }
-        try (Connection connection = ConnectionFactory.getConnection()) {
-            connection.setAutoCommit(false);
-            try {
-                String accountSql = """
-                        UPDATE usuario u
-                        JOIN rol r ON r.nombre = ?
-                        SET u.nombre_usuario = ?, u.id_rol = r.id_rol
-                        WHERE u.id_usuario = ?
-                          AND u.id_rol IN (
-                            SELECT id_rol FROM rol
-                            WHERE nombre IN ('Recepcionista', 'Auditor')
-                          )
-                        """;
-                try (PreparedStatement statement = connection.prepareStatement(accountSql)) {
-                    statement.setString(1, roleName);
-                    statement.setString(2, username.trim());
-                    statement.setInt(3, idUsuario);
-                    if (statement.executeUpdate() != 1) {
-                        throw new IllegalArgumentException(
-                                "Cuenta de personal no encontrada");
-                    }
+        TransactionManager.runAtomically("actualizar cuenta de personal",
+                connection -> {
+            String accountSql = """
+                    UPDATE usuario u
+                    JOIN rol r ON r.nombre = ?
+                    SET u.nombre_usuario = ?, u.id_rol = r.id_rol
+                    WHERE u.id_usuario = ?
+                      AND u.id_rol IN (
+                        SELECT id_rol FROM rol
+                        WHERE nombre IN ('Recepcionista', 'Auditor')
+                      )
+                    """;
+            try (PreparedStatement statement = connection.prepareStatement(accountSql)) {
+                statement.setString(1, roleName);
+                statement.setString(2, username.trim());
+                statement.setInt(3, idUsuario);
+                if (statement.executeUpdate() != 1) {
+                    throw new IllegalArgumentException(
+                            "Cuenta de personal no encontrada");
                 }
-                try (PreparedStatement statement = connection.prepareStatement("""
-                        UPDATE persona p
-                        JOIN usuario u ON u.id_persona = p.id_persona
-                        SET p.nombres = ?, p.apellidos = ?
-                        WHERE u.id_usuario = ?
-                        """)) {
-                    statement.setString(1, names.trim());
-                    statement.setString(2, surnames.trim());
-                    statement.setInt(3, idUsuario);
-                    if (statement.executeUpdate() != 1) {
-                        throw new SQLException("No se encontró la persona de la cuenta");
-                    }
-                }
-                bitacoraDAO.insert(connection, actorId, "MODIFICAR",
-                        "usuario", idUsuario, "Cuenta de personal actualizada");
-                connection.commit();
-            } catch (SQLException | RuntimeException exception) {
-                connection.rollback();
-                throw exception;
-            } finally {
-                connection.setAutoCommit(true);
             }
-        }
+            try (PreparedStatement statement = connection.prepareStatement("""
+                    UPDATE persona p
+                    JOIN usuario u ON u.id_persona = p.id_persona
+                    SET p.nombres = ?, p.apellidos = ?
+                    WHERE u.id_usuario = ?
+                    """)) {
+                statement.setString(1, names.trim());
+                statement.setString(2, surnames.trim());
+                statement.setInt(3, idUsuario);
+                if (statement.executeUpdate() != 1) {
+                    throw new SQLException("No se encontró la persona de la cuenta");
+                }
+            }
+            bitacoraDAO.insert(connection, actorId, "MODIFICAR",
+                    "usuario", idUsuario, "Cuenta de personal actualizada");
+            return null;
+        });
     }
 
     public Usuario authenticate(String username) throws SQLException {
@@ -219,42 +202,31 @@ public class UsuarioDAO {
     }
 
     public void updateLastAccess(int idUsuario) throws SQLException {
-        try (Connection connection = ConnectionFactory.getConnection()) {
-            connection.setAutoCommit(false);
+        TransactionManager.runAtomically("registrar inicio de sesión",
+                connection -> {
             try (PreparedStatement statement = connection.prepareStatement(
                     "UPDATE usuario SET ultimo_acceso = NOW() WHERE id_usuario = ?")) {
                 statement.setInt(1, idUsuario);
                 statement.executeUpdate();
-                bitacoraDAO.insert(connection, idUsuario, "INICIAR_SESION",
-                        "usuario", idUsuario, "Inicio de sesión exitoso");
-                connection.commit();
-            } catch (SQLException exception) {
-                connection.rollback();
-                throw exception;
-            } finally {
-                connection.setAutoCommit(true);
             }
-        }
+            bitacoraDAO.insert(connection, idUsuario, "INICIAR_SESION",
+                    "usuario", idUsuario, "Inicio de sesión exitoso");
+            return null;
+        });
     }
 
     public void changePassword(int idUsuario, String hash) throws SQLException {
-        try (Connection connection = ConnectionFactory.getConnection()) {
-            connection.setAutoCommit(false);
+        TransactionManager.runAtomically("cambiar contraseña", connection -> {
             try (PreparedStatement statement = connection.prepareStatement(
                     "UPDATE usuario SET contrasena_hash = ? WHERE id_usuario = ?")) {
                 statement.setString(1, hash);
                 statement.setInt(2, idUsuario);
                 statement.executeUpdate();
-                bitacoraDAO.insert(connection, idUsuario, "MODIFICAR",
-                        "usuario", idUsuario, "Contraseña actualizada");
-                connection.commit();
-            } catch (SQLException exception) {
-                connection.rollback();
-                throw exception;
-            } finally {
-                connection.setAutoCommit(true);
             }
-        }
+            bitacoraDAO.insert(connection, idUsuario, "MODIFICAR",
+                    "usuario", idUsuario, "Contraseña actualizada");
+            return null;
+        });
     }
 
     private int insertPersona(Connection connection, Persona persona)

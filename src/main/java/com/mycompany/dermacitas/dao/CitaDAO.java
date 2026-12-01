@@ -1,6 +1,7 @@
 package com.mycompany.dermacitas.dao;
 
 import com.mycompany.dermacitas.config.ConnectionFactory;
+import com.mycompany.dermacitas.config.TransactionManager;
 import com.mycompany.dermacitas.model.Cita;
 import com.mycompany.dermacitas.model.HorarioDisponible;
 import com.mycompany.dermacitas.util.AppointmentNoticePolicy;
@@ -23,56 +24,47 @@ public class CitaDAO {
     public Cita schedule(int idPaciente, int idDermatologo, int idServicio,
                          int idConsultorio, int idUsuario, LocalDate date,
                          LocalTime start) throws SQLException {
-        try (Connection connection = ConnectionFactory.getConnection()) {
-            connection.setAutoCommit(false);
-            try {
-                int duration = findDuration(connection, idServicio);
-                validateFuture(date, start);
-                lockResources(connection, idDermatologo, idConsultorio, idPaciente);
-                validateServiceAndSchedule(connection, idDermatologo,
-                        idServicio, idConsultorio, date, start, duration);
-                if (existsCrossing(connection, idDermatologo, idConsultorio,
-                        idPaciente, date, start, duration, null)) {
-                    throw new IllegalArgumentException(
-                            "Existe un cruce de dermatólogo, consultorio o paciente");
-                }
-
-                String sql = """
-                        INSERT INTO cita
-                        (id_paciente, id_dermatologo, id_servicio, id_consultorio,
-                         id_usuario_registra, fecha, hora_inicio, estado)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, 'PROGRAMADA')
-                        """;
-                int id;
-                try (PreparedStatement statement = connection.prepareStatement(
-                        sql, PreparedStatement.RETURN_GENERATED_KEYS)) {
-                    statement.setInt(1, idPaciente);
-                    statement.setInt(2, idDermatologo);
-                    statement.setInt(3, idServicio);
-                    statement.setInt(4, idConsultorio);
-                    statement.setInt(5, idUsuario);
-                    statement.setDate(6, Date.valueOf(date));
-                    statement.setTime(7, Time.valueOf(start));
-                    statement.executeUpdate();
-                    try (ResultSet keys = statement.getGeneratedKeys()) {
-                        if (!keys.next()) {
-                            throw new SQLException("No se generó el identificador de cita");
-                        }
-                        id = keys.getInt(1);
-                    }
-                }
-                bitacoraDAO.insert(connection, idUsuario, "CREAR", "cita",
-                        id, "Cita registrada en estado PROGRAMADA");
-                connection.commit();
-                return new Cita(id, idPaciente, idDermatologo, idServicio,
-                        idConsultorio, date, start, "PROGRAMADA");
-            } catch (SQLException | RuntimeException exception) {
-                connection.rollback();
-                throw exception;
-            } finally {
-                connection.setAutoCommit(true);
+        return TransactionManager.inTransaction("agendar cita", connection -> {
+            int duration = findDuration(connection, idServicio);
+            validateFuture(date, start);
+            lockResources(connection, idDermatologo, idConsultorio, idPaciente);
+            validateServiceAndSchedule(connection, idDermatologo,
+                    idServicio, idConsultorio, date, start, duration);
+            if (existsCrossing(connection, idDermatologo, idConsultorio,
+                    idPaciente, date, start, duration, null)) {
+                throw new IllegalArgumentException(
+                        "Existe un cruce de dermatólogo, consultorio o paciente");
             }
-        }
+
+            String sql = """
+                    INSERT INTO cita
+                    (id_paciente, id_dermatologo, id_servicio, id_consultorio,
+                     id_usuario_registra, fecha, hora_inicio, estado)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, 'PROGRAMADA')
+                    """;
+            int id;
+            try (PreparedStatement statement = connection.prepareStatement(
+                    sql, PreparedStatement.RETURN_GENERATED_KEYS)) {
+                statement.setInt(1, idPaciente);
+                statement.setInt(2, idDermatologo);
+                statement.setInt(3, idServicio);
+                statement.setInt(4, idConsultorio);
+                statement.setInt(5, idUsuario);
+                statement.setDate(6, Date.valueOf(date));
+                statement.setTime(7, Time.valueOf(start));
+                statement.executeUpdate();
+                try (ResultSet keys = statement.getGeneratedKeys()) {
+                    if (!keys.next()) {
+                        throw new SQLException("No se generó el identificador de cita");
+                    }
+                    id = keys.getInt(1);
+                }
+            }
+            bitacoraDAO.insert(connection, idUsuario, "CREAR", "cita",
+                    id, "Cita registrada en estado PROGRAMADA");
+            return new Cita(id, idPaciente, idDermatologo, idServicio,
+                    idConsultorio, date, start, "PROGRAMADA");
+        });
     }
 
     public List<Cita> listDaily(LocalDate date, Integer idDermatologo)
@@ -247,42 +239,34 @@ public class CitaDAO {
     public void reprogramar(int idCita, LocalDate date, LocalTime time,
                             int idUsuario, int minimumNoticeHours)
             throws SQLException {
-        try (Connection connection = ConnectionFactory.getConnection()) {
-            connection.setAutoCommit(false);
-            try {
-                Cita cita = lockScheduled(connection, idCita);
-                AppointmentNoticePolicy.requireMinimumNotice(
-                        cita.fecha(), cita.horaInicio(), minimumNoticeHours,
-                        java.time.LocalDateTime.now());
-                int duration = findDuration(connection, cita.idServicio());
-                validateFuture(date, time);
-                lockResources(connection, cita.idDermatologo(),
-                        cita.idConsultorio(), cita.idPaciente());
-                validateServiceAndSchedule(connection, cita.idDermatologo(),
-                        cita.idServicio(), cita.idConsultorio(), date, time, duration);
-                if (existsCrossing(connection, cita.idDermatologo(),
-                        cita.idConsultorio(), cita.idPaciente(),
-                        date, time, duration, idCita)) {
-                    throw new IllegalArgumentException("El nuevo horario presenta un cruce");
-                }
-                try (PreparedStatement statement = connection.prepareStatement(
-                        "UPDATE cita SET fecha = ?, hora_inicio = ?, "
-                        + "fecha_modificacion = NOW() WHERE id_cita = ?")) {
-                    statement.setDate(1, Date.valueOf(date));
-                    statement.setTime(2, Time.valueOf(time));
-                    statement.setInt(3, idCita);
-                    statement.executeUpdate();
-                }
-                bitacoraDAO.insert(connection, idUsuario, "MODIFICAR",
-                        "cita", idCita, "Cita reprogramada");
-                connection.commit();
-            } catch (SQLException | RuntimeException exception) {
-                connection.rollback();
-                throw exception;
-            } finally {
-                connection.setAutoCommit(true);
+        TransactionManager.runAtomically("reprogramar cita", connection -> {
+            Cita cita = lockScheduled(connection, idCita);
+            AppointmentNoticePolicy.requireMinimumNotice(
+                    cita.fecha(), cita.horaInicio(), minimumNoticeHours,
+                    java.time.LocalDateTime.now());
+            int duration = findDuration(connection, cita.idServicio());
+            validateFuture(date, time);
+            lockResources(connection, cita.idDermatologo(),
+                    cita.idConsultorio(), cita.idPaciente());
+            validateServiceAndSchedule(connection, cita.idDermatologo(),
+                    cita.idServicio(), cita.idConsultorio(), date, time, duration);
+            if (existsCrossing(connection, cita.idDermatologo(),
+                    cita.idConsultorio(), cita.idPaciente(),
+                    date, time, duration, idCita)) {
+                throw new IllegalArgumentException("El nuevo horario presenta un cruce");
             }
-        }
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "UPDATE cita SET fecha = ?, hora_inicio = ?, "
+                    + "fecha_modificacion = NOW() WHERE id_cita = ?")) {
+                statement.setDate(1, Date.valueOf(date));
+                statement.setTime(2, Time.valueOf(time));
+                statement.setInt(3, idCita);
+                statement.executeUpdate();
+            }
+            bitacoraDAO.insert(connection, idUsuario, "MODIFICAR",
+                    "cita", idCita, "Cita reprogramada");
+            return null;
+        });
     }
 
     public void cancelar(int idCita, String reason, int idUsuario,
@@ -290,30 +274,22 @@ public class CitaDAO {
         if (reason == null || reason.isBlank()) {
             throw new IllegalArgumentException("El motivo de cancelación es obligatorio");
         }
-        try (Connection connection = ConnectionFactory.getConnection()) {
-            connection.setAutoCommit(false);
-            try {
-                Cita cita = lockScheduled(connection, idCita);
-                AppointmentNoticePolicy.requireMinimumNotice(
-                        cita.fecha(), cita.horaInicio(), minimumNoticeHours,
-                        java.time.LocalDateTime.now());
-                try (PreparedStatement statement = connection.prepareStatement(
-                        "UPDATE cita SET estado = 'CANCELADA', motivo_cancelacion = ?, "
-                        + "fecha_modificacion = NOW() WHERE id_cita = ?")) {
-                    statement.setString(1, reason.trim());
-                    statement.setInt(2, idCita);
-                    statement.executeUpdate();
-                }
-                bitacoraDAO.insert(connection, idUsuario, "CANCELAR",
-                        "cita", idCita, "Cita cancelada");
-                connection.commit();
-            } catch (SQLException | RuntimeException exception) {
-                connection.rollback();
-                throw exception;
-            } finally {
-                connection.setAutoCommit(true);
+        TransactionManager.runAtomically("cancelar cita", connection -> {
+            Cita cita = lockScheduled(connection, idCita);
+            AppointmentNoticePolicy.requireMinimumNotice(
+                    cita.fecha(), cita.horaInicio(), minimumNoticeHours,
+                    java.time.LocalDateTime.now());
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "UPDATE cita SET estado = 'CANCELADA', motivo_cancelacion = ?, "
+                    + "fecha_modificacion = NOW() WHERE id_cita = ?")) {
+                statement.setString(1, reason.trim());
+                statement.setInt(2, idCita);
+                statement.executeUpdate();
             }
-        }
+            bitacoraDAO.insert(connection, idUsuario, "CANCELAR",
+                    "cita", idCita, "Cita cancelada");
+            return null;
+        });
     }
 
     public void registrarIngreso(int idCita, int idUsuario) throws SQLException {
@@ -335,8 +311,7 @@ public class CitaDAO {
         String stateCondition = checkIn
                 ? " AND fecha = CURDATE() AND estado = 'PROGRAMADA'"
                 : " AND estado IN ('PROGRAMADA', 'ASISTIDA')";
-        try (Connection connection = ConnectionFactory.getConnection()) {
-            connection.setAutoCommit(false);
+        TransactionManager.runAtomically("actualizar estado de cita", connection -> {
             try (PreparedStatement statement = connection.prepareStatement(
                     "UPDATE cita SET " + arrival + "estado = ?, "
                     + "fecha_modificacion = NOW() WHERE id_cita = ?" + stateCondition)) {
@@ -348,14 +323,9 @@ public class CitaDAO {
                 }
                 bitacoraDAO.insert(connection, idUsuario, "MODIFICAR",
                         "cita", idCita, "Estado cambiado a " + state);
-                connection.commit();
-            } catch (SQLException | RuntimeException exception) {
-                connection.rollback();
-                throw exception;
-            } finally {
-                connection.setAutoCommit(true);
             }
-        }
+            return null;
+        });
     }
 
     private boolean existsCrossing(Connection connection, int dermatologistId,

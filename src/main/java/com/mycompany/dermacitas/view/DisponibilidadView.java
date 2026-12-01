@@ -8,6 +8,7 @@ import java.awt.FlowLayout;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
+import com.toedter.calendar.JDateChooser;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
@@ -15,14 +16,14 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
-import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
 
 /** Availability screen for CU-09; does not expose patient identities. */
 public class DisponibilidadView extends JPanel {
     private final Usuario usuario;
     private final CitaController controller = new CitaController();
-    private final JTextField date = new JTextField(LocalDate.now().plusDays(1).toString(), 10);
+    private final JDateChooser date =
+            SwingStyle.dateChooser(LocalDate.now().plusDays(1));
     private final JComboBox<Choice> service = new JComboBox<>();
     private final DefaultTableModel tableModel = new DefaultTableModel(
             new Object[]{"Dermatólogo ID", "Consultorio ID", "Hora", "Estado"}, 0) {
@@ -36,7 +37,7 @@ public class DisponibilidadView extends JPanel {
         super(new BorderLayout(8, 8));
         this.usuario = usuario;
         JPanel filters = new JPanel(new FlowLayout(FlowLayout.LEADING));
-        filters.add(new JLabel("Fecha (AAAA-MM-DD)"));
+        filters.add(new JLabel("Fecha"));
         filters.add(date);
         filters.add(new JLabel("Servicio"));
         filters.add(service);
@@ -46,11 +47,12 @@ public class DisponibilidadView extends JPanel {
         add(filters, BorderLayout.NORTH);
         add(new JScrollPane(new JTable(tableModel)), BorderLayout.CENTER);
         cargarServicios();
+        SwingStyle.apply(this);
     }
 
     private void cargar() {
         try {
-            LocalDate day = LocalDate.parse(date.getText().trim());
+            LocalDate day = SwingStyle.selectedDate(date);
             Choice selected = (Choice) service.getSelectedItem();
             if (selected == null) {
                 throw new IllegalArgumentException("Seleccione un servicio activo.");

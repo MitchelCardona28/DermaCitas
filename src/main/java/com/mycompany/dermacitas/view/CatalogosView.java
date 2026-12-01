@@ -7,7 +7,6 @@ import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.math.BigDecimal;
 import java.sql.SQLException;
-import java.util.List;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
@@ -39,6 +38,7 @@ public class CatalogosView extends JPanel {
         tabs.addTab("Servicios", servicePanel());
         add(tabs, BorderLayout.CENTER);
         cargar();
+        SwingStyle.apply(this);
     }
 
     private JPanel specialtyPanel() {

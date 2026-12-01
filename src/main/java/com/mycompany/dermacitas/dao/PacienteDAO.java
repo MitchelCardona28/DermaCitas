@@ -1,6 +1,7 @@
 package com.mycompany.dermacitas.dao;
 
 import com.mycompany.dermacitas.config.ConnectionFactory;
+import com.mycompany.dermacitas.config.TransactionManager;
 import com.mycompany.dermacitas.model.Persona;
 import com.mycompany.dermacitas.security.PasswordHasher;
 import java.sql.Connection;
@@ -16,22 +17,17 @@ public class PacienteDAO {
     public int register(Persona persona, String username, char[] temporaryPassword,
                         int idUsuarioRegistra) throws SQLException {
         String hash = PasswordHasher.hash(temporaryPassword);
-        try (Connection connection = ConnectionFactory.getConnection()) {
-            connection.setAutoCommit(false);
-            try {
-                int idPersona = insertPersona(connection, persona);
-                int idPaciente = insertPaciente(connection, idPersona);
-                int idUsuario = insertUser(connection, idPersona, username, hash);
-                bitacoraDAO.insert(connection, idUsuarioRegistra, "CREAR",
-                        "paciente", idPaciente, "Paciente y cuenta registrados");
-                connection.commit();
-                return idPaciente;
-            } catch (SQLException | RuntimeException exception) {
-                connection.rollback();
-                throw exception;
-            } finally {
-                connection.setAutoCommit(true);
-            }
+        try {
+            return TransactionManager.inTransaction("registrar paciente",
+                    connection -> {
+                        int idPersona = insertPersona(connection, persona);
+                        int idPaciente = insertPaciente(connection, idPersona);
+                        insertUser(connection, idPersona, username, hash);
+                        bitacoraDAO.insert(connection, idUsuarioRegistra, "CREAR",
+                                "paciente", idPaciente,
+                                "Paciente y cuenta registrados");
+                        return idPaciente;
+                    });
         } finally {
             java.util.Arrays.fill(temporaryPassword, '\0');
         }
@@ -81,8 +77,8 @@ public class PacienteDAO {
                 SET telefono = ?, correo = ?, direccion = ?
                 WHERE id_persona = ?
                 """;
-        try (Connection connection = ConnectionFactory.getConnection()) {
-            connection.setAutoCommit(false);
+        TransactionManager.runAtomically("actualizar datos de contacto",
+                connection -> {
             try (PreparedStatement statement = connection.prepareStatement(sql)) {
                 statement.setString(1, persona.telefono());
                 statement.setString(2, persona.correo());
@@ -93,14 +89,9 @@ public class PacienteDAO {
                 }
                 bitacoraDAO.insert(connection, idUsuario, "MODIFICAR",
                         "persona", persona.id(), "Datos de contacto actualizados");
-                connection.commit();
-            } catch (SQLException | RuntimeException exception) {
-                connection.rollback();
-                throw exception;
-            } finally {
-                connection.setAutoCommit(true);
             }
-        }
+            return null;
+        });
     }
 
     private int insertPersona(Connection connection, Persona persona)

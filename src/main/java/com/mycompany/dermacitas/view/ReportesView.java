@@ -48,6 +48,9 @@ public class ReportesView extends JPanel {
         tabs.addTab("Ocupación de citas", new JScrollPane(new JTable(appointments)));
         tabs.addTab("Inventario", new JScrollPane(new JTable(inventory)));
         add(tabs, BorderLayout.CENTER);
+        SwingStyle.placeholder(from, "AAAA-MM-DD");
+        SwingStyle.placeholder(to, "AAAA-MM-DD");
+        SwingStyle.apply(this);
     }
 
     private void cargar() {

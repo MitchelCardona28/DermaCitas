@@ -4,20 +4,26 @@ import com.mycompany.dermacitas.controller.CitaController;
 import com.mycompany.dermacitas.model.Cita;
 import com.mycompany.dermacitas.model.Usuario;
 import com.mycompany.dermacitas.security.Role;
+import com.toedter.calendar.JDateChooser;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Calendar;
+import java.util.Date;
 import java.util.List;
+import java.text.ParseException;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSpinner;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.SpinnerDateModel;
 import javax.swing.table.DefaultTableModel;
 
 /** Appointment screen for CU-09 to CU-15. */
@@ -33,17 +39,17 @@ public class CitasView extends JPanel {
         }
     };
     private final JTable table = new JTable(tableModel);
-    private final JTextField dateField = new JTextField(LocalDate.now().toString(), 10);
+    private final JDateChooser dateField = SwingStyle.dateChooser(LocalDate.now());
     private final JTextField patientField = new JTextField(5);
     private final JComboBox<Choice> dermatologistField = new JComboBox<>();
     private final JComboBox<Choice> serviceField = new JComboBox<>();
     private final JComboBox<Choice> officeField = new JComboBox<>();
-    private final JTextField timeField = new JTextField("09:00", 5);
+    private final JSpinner timeField = createTimeSpinner(LocalTime.of(9, 0));
 
     public CitasView(Usuario usuario) {
         super(new BorderLayout(8, 8));
         this.usuario = usuario;
-        add(new JLabel(titleForRole()), BorderLayout.NORTH);
+        add(SwingStyle.title(titleForRole()), BorderLayout.NORTH);
         add(new JScrollPane(table), BorderLayout.CENTER);
         add(buildControls(), BorderLayout.SOUTH);
         if (usuario.getRole() != Role.PACIENTE) {
@@ -51,6 +57,7 @@ public class CitasView extends JPanel {
         }
         cargarOpciones();
         cargar();
+        SwingStyle.apply(this);
     }
 
     private String titleForRole() {
@@ -65,7 +72,7 @@ public class CitasView extends JPanel {
     private JPanel buildControls() {
         JPanel root = new JPanel(new BorderLayout(4, 4));
         JPanel query = new JPanel(new FlowLayout(FlowLayout.LEADING));
-        query.add(new JLabel("Fecha (AAAA-MM-DD)"));
+        query.add(new JLabel("Fecha"));
         query.add(dateField);
         JButton refresh = new JButton("Consultar");
         refresh.addActionListener(event -> cargar());
@@ -181,7 +188,7 @@ public class CitasView extends JPanel {
                         "No hay profesionales, servicios o consultorios activos");
             }
             LocalDate date = parseDate();
-            LocalTime time = LocalTime.parse(timeField.getText().trim());
+            LocalTime time = selectedTime(timeField);
             Cita cita;
             if (usuario.getRole() == Role.PACIENTE) {
                 cita = controller.agendarParaMi(usuario, dermatologist.id(),
@@ -227,9 +234,17 @@ public class CitasView extends JPanel {
         if (idCita == null) {
             return;
         }
-        JTextField date = new JTextField(dateField.getText(), 10);
-        JTextField time = new JTextField(timeField.getText(), 5);
-        JPanel form = new JPanel(new FlowLayout());
+        LocalDate currentDate;
+        try {
+            currentDate = SwingStyle.selectedDate(dateField);
+        } catch (IllegalArgumentException exception) {
+            message(exception.getMessage(), JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        JDateChooser date = SwingStyle.dateChooser(currentDate);
+        JSpinner time = createTimeSpinner(selectedTime(timeField));
+        JPanel form = new JPanel(new java.awt.GridLayout(0, 2, 12, 12));
+        form.setBorder(javax.swing.BorderFactory.createEmptyBorder(16, 16, 16, 16));
         form.add(new JLabel("Nueva fecha"));
         form.add(date);
         form.add(new JLabel("Nueva hora"));
@@ -240,8 +255,7 @@ public class CitasView extends JPanel {
         }
         try {
             controller.reprogramar(usuario, idCita,
-                    LocalDate.parse(date.getText().trim()),
-                    LocalTime.parse(time.getText().trim()));
+                    SwingStyle.selectedDate(date), selectedTime(time));
             cargar();
         } catch (SQLException | IllegalArgumentException | SecurityException exception) {
             message(exception.getMessage(), JOptionPane.WARNING_MESSAGE);
@@ -275,7 +289,32 @@ public class CitasView extends JPanel {
     }
 
     private LocalDate parseDate() {
-        return LocalDate.parse(dateField.getText().trim());
+        return SwingStyle.selectedDate(dateField);
+    }
+
+    private static JSpinner createTimeSpinner(LocalTime initialTime) {
+        Calendar calendar = Calendar.getInstance();
+        calendar.set(Calendar.HOUR_OF_DAY, initialTime.getHour());
+        calendar.set(Calendar.MINUTE, initialTime.getMinute());
+        calendar.set(Calendar.SECOND, 0);
+        calendar.set(Calendar.MILLISECOND, 0);
+        JSpinner spinner = new JSpinner(new SpinnerDateModel(
+                calendar.getTime(), null, null, Calendar.MINUTE));
+        spinner.setEditor(new JSpinner.DateEditor(spinner, "HH:mm"));
+        return spinner;
+    }
+
+    private LocalTime selectedTime(JSpinner spinner) {
+        try {
+            spinner.commitEdit();
+        } catch (ParseException exception) {
+            throw new IllegalArgumentException(
+                    "La hora debe tener formato HH:mm", exception);
+        }
+        Calendar calendar = Calendar.getInstance();
+        calendar.setTime((Date) spinner.getValue());
+        return LocalTime.of(calendar.get(Calendar.HOUR_OF_DAY),
+                calendar.get(Calendar.MINUTE));
     }
 
     private void message(String text, int type) {

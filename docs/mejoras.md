@@ -16,5 +16,6 @@ de DermaCitas.
 | UX | Añadir atajos de teclado y estados visuales en tablas | RF-15, RF-17, RNF-08 | Hace claras las acciones sin ampliar el alcance funcional |
 | UX | Confirmaciones consistentes y deshabilitado de acciones invalidas | RF-12, RF-13, RF-20, RNF-08 | Evita confirmaciones accidentales y datos inválidos |
 | Refactorización | Separar servicios de disponibilidad, cita e inventario de los controladores Swing | RN-01 a RN-10, RNF-10 | Clarifica responsabilidades MVC/DAO |
+| Refactorización | Centralizar la frontera transaccional en `config.TransactionManager` en lugar de repetir `setAutoCommit`/`commit`/`rollback` en cada DAO | RNF-05, RNF-09, RNF-10, RN-09, RN-16 | Las transacciones atómicas son un requisito único del sistema; un solo punto garantiza el mismo comportamiento de commit y rollback en agendamiento, reprogramación e inventario |
 | Refactorización | Usar inyección simple de DAOs en controladores | RNF-10 | Facilita pruebas unitarias y sustitución de persistencia |
 | Refactorización | Manejo centralizado de `SQLException` y mensajes de usuario | RNF-09 | Evita cierres abruptos y respuestas inconsistentes |

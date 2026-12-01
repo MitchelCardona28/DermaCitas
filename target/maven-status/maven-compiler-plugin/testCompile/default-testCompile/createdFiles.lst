@@ -1,3 +1,6 @@
+com/mycompany/dermacitas/dao/InventoryStockValidationTest.class
+com/mycompany/dermacitas/dao/TransactionAtomicityTest$Probe.class
 com/mycompany/dermacitas/security/PasswordHasherTest.class
+com/mycompany/dermacitas/dao/TransactionAtomicityTest.class
 com/mycompany/dermacitas/config/DatabaseConnectionTest.class
 com/mycompany/dermacitas/util/AppointmentNoticePolicyTest.class

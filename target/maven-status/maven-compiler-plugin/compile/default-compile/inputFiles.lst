@@ -1,5 +1,6 @@
 /home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/Dermacitas.java
 /home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/config/ConnectionFactory.java
+/home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/config/TransactionManager.java
 /home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/controller/AgendaAdminController.java
 /home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/controller/AutenticacionController.java
 /home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/controller/BitacoraController.java
@@ -46,4 +47,5 @@
 /home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/view/PasswordChangeView.java
 /home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/view/RecepcionView.java
 /home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/view/ReportesView.java
+/home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/view/SwingStyle.java
 /home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/view/UsuarioView.java

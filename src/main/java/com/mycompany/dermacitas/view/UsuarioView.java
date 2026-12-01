@@ -4,7 +4,6 @@ import com.mycompany.dermacitas.controller.UsuarioController;
 import com.mycompany.dermacitas.model.Persona;
 import com.mycompany.dermacitas.model.Usuario;
 import com.mycompany.dermacitas.model.UsuarioResumen;
-import com.mycompany.dermacitas.security.Role;
 import com.mycompany.dermacitas.util.TemporaryPasswordGenerator;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
@@ -37,10 +36,11 @@ public class UsuarioView extends JPanel {
     public UsuarioView(Usuario usuario) {
         super(new BorderLayout(8, 8));
         this.usuario = usuario;
-        add(new JLabel("Gestión de cuentas de Recepción y Auditoría"), BorderLayout.NORTH);
+        add(SwingStyle.title("Gestión de cuentas de recepción y auditoría"), BorderLayout.NORTH);
         add(new JScrollPane(table), BorderLayout.CENTER);
         add(buildControls(), BorderLayout.SOUTH);
         cargar();
+        SwingStyle.apply(this);
     }
 
     private JPanel buildControls() {

@@ -48,6 +48,10 @@ public class BitacoraView extends JPanel {
         filters.add(search);
         add(filters, BorderLayout.NORTH);
         add(new JScrollPane(new JTable(tableModel)), BorderLayout.CENTER);
+        SwingStyle.placeholder(userId, "ID");
+        SwingStyle.placeholder(from, "AAAA-MM-DD");
+        SwingStyle.placeholder(to, "AAAA-MM-DD");
+        SwingStyle.apply(this);
     }
 
     private void cargar() {

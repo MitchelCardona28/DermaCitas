@@ -57,8 +57,11 @@ com/mycompany/dermacitas/view/LoginView.class
 com/mycompany/dermacitas/controller/AutenticacionController.class
 com/mycompany/dermacitas/view/ReportesView$1.class
 com/mycompany/dermacitas/view/DisponibilidadView.class
+com/mycompany/dermacitas/config/TransactionManager$TransactionalWork.class
+com/mycompany/dermacitas/config/TransactionManager.class
 com/mycompany/dermacitas/dao/BitacoraDAO.class
 com/mycompany/dermacitas/security/Role.class
+com/mycompany/dermacitas/view/SwingStyle.class
 com/mycompany/dermacitas/model/DermatologoResumen.class
 com/mycompany/dermacitas/model/ReporteCitas.class
 com/mycompany/dermacitas/model/HorarioResumen.class

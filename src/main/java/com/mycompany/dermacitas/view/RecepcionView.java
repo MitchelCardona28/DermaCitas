@@ -9,7 +9,6 @@ import com.mycompany.dermacitas.security.Role;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.sql.SQLException;
-import java.time.LocalDate;
 import java.util.List;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -63,6 +62,8 @@ public class RecepcionView extends JPanel {
         checkIn.addActionListener(event -> registrarIngreso());
         actions.add(checkIn);
         add(actions, BorderLayout.SOUTH);
+        SwingStyle.placeholder(documentNumber, "Número de documento");
+        SwingStyle.apply(this);
     }
 
     private void buscar() {

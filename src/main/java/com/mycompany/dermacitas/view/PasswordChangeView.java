@@ -22,6 +22,7 @@ public class PasswordChangeView extends JPanel {
     public PasswordChangeView(Usuario usuario) {
         this.usuario = usuario;
         build();
+        SwingStyle.apply(this);
     }
 
     private void build() {

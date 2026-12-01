@@ -4,11 +4,15 @@ import com.mycompany.dermacitas.model.Usuario;
 import com.mycompany.dermacitas.security.Role;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
-import java.awt.FlowLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.event.ActionEvent;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -26,105 +30,124 @@ public class MainFrame extends JFrame {
         super("DermaCitas");
         this.usuario = usuario;
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(1100, 720);
+        setMinimumSize(new Dimension(1000, 680));
+        setSize(1200, 800);
         setLocationRelativeTo(null);
         buildInterface();
     }
 
     private void buildInterface() {
         setLayout(new BorderLayout());
-        JPanel header = new JPanel(new BorderLayout());
-        header.add(new JLabel("  DermaCitas  |  " + usuario.getRole()),
-                BorderLayout.WEST);
-        header.add(new JLabel(LocalDate.now().format(
-                DateTimeFormatter.ofPattern("dd/MM/yyyy")) + "  "),
-                BorderLayout.EAST);
-        add(header, BorderLayout.NORTH);
+        add(buildHeader(), BorderLayout.NORTH);
+        add(buildNavigation(), BorderLayout.WEST);
+        add(pages, BorderLayout.CENTER);
 
         JPanel home = homePage();
         pages.add(home, "Inicio");
         pageMap.put("Inicio", home);
         if (usuario.getRole() != Role.AUDITOR) {
-            JPanel appointments = new CitasView(usuario);
-            pages.add(appointments, "Citas");
-            pageMap.put("Citas", appointments);
+            addPage("Citas", new CitasView(usuario));
         }
-        JPanel availability = new DisponibilidadView(usuario);
-        pages.add(availability, "Disponibilidad");
-        pageMap.put("Disponibilidad", availability);
+        addPage("Disponibilidad", new DisponibilidadView(usuario));
 
         if (hasInventoryAccess()) {
-            JPanel inventory = new InventarioView(usuario);
-            pages.add(inventory, "Inventario");
-            pageMap.put("Inventario", inventory);
+            addPage("Inventario", new InventarioView(usuario));
         }
         if (usuario.getRole() == Role.ADMINISTRADOR) {
-            JPanel users = new UsuarioView(usuario);
-            pages.add(users, "Usuarios");
-            pageMap.put("Usuarios", users);
-            JPanel catalogs = new CatalogosView(usuario);
-            pages.add(catalogs, "Catálogos");
-            pageMap.put("Catálogos", catalogs);
-            JPanel staff = new AgendaAdministracionView(usuario);
-            pages.add(staff, "Dermatólogos y horarios");
-            pageMap.put("Dermatólogos y horarios", staff);
+            addPage("Usuarios", new UsuarioView(usuario));
+            addPage("Catálogos", new CatalogosView(usuario));
+            addPage("Dermatólogos y horarios", new AgendaAdministracionView(usuario));
         }
         if (usuario.getRole() == Role.ADMINISTRADOR
                 || usuario.getRole() == Role.AUDITOR) {
-            JPanel reports = new ReportesView(usuario);
-            pages.add(reports, "Reportes");
-            pageMap.put("Reportes", reports);
-            JPanel audit = new BitacoraView(usuario);
-            pages.add(audit, "Bitácora");
-            pageMap.put("Bitácora", audit);
+            addPage("Reportes", new ReportesView(usuario));
+            addPage("Bitácora", new BitacoraView(usuario));
         }
-        JPanel passwordPage = new PasswordChangeView(usuario);
-        pages.add(passwordPage, "Cambiar contraseña");
-        pageMap.put("Cambiar contraseña", passwordPage);
+        addPage("Cambiar contraseña", new PasswordChangeView(usuario));
         if (usuario.getRole() != Role.DERMATOLOGO
                 && usuario.getRole() != Role.AUDITOR) {
-            JPanel patients = new PacienteView(usuario);
-            pages.add(patients, usuario.getRole() == Role.PACIENTE ? "Mis datos" : "Pacientes");
-            pageMap.put(usuario.getRole() == Role.PACIENTE ? "Mis datos" : "Pacientes",
-                    patients);
+            addPage(usuario.getRole() == Role.PACIENTE ? "Mis datos" : "Pacientes",
+                    new PacienteView(usuario));
         }
         if (usuario.getRole() == Role.ADMINISTRADOR
                 || usuario.getRole() == Role.RECEPCIONISTA) {
-            JPanel reception = new RecepcionView(usuario);
-            pages.add(reception, "Recepción");
-            pageMap.put("Recepción", reception);
+            addPage("Recepción", new RecepcionView(usuario));
         }
 
-        JPanel navigation = new JPanel(new FlowLayout(FlowLayout.LEADING));
+        ((CardLayout) pages.getLayout()).show(pages, "Inicio");
+        SwingStyle.apply(this);
+    }
+
+    private JPanel buildHeader() {
+        JPanel header = new JPanel(new BorderLayout());
+        header.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0,
+                        new Color(226, 232, 238)),
+                BorderFactory.createEmptyBorder(14, 22, 14, 22)));
+        JLabel title = new JLabel("DermaCitas");
+        title.setFont(title.getFont().deriveFont(Font.BOLD, 20f));
+        JLabel context = new JLabel(usuario.getRole() + "  ·  "
+                + LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+        header.add(title, BorderLayout.WEST);
+        header.add(context, BorderLayout.EAST);
+        return header;
+    }
+
+    private JPanel buildNavigation() {
+        JPanel navigation = new JPanel(new BorderLayout(0, 16));
+        navigation.setPreferredSize(new Dimension(230, 0));
+        navigation.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 0, 1,
+                        new Color(226, 232, 238)),
+                BorderFactory.createEmptyBorder(18, 12, 18, 12)));
+
+        JPanel moduleButtons = new JPanel();
+        moduleButtons.setOpaque(false);
+        moduleButtons.setLayout(new javax.swing.BoxLayout(
+                moduleButtons, javax.swing.BoxLayout.Y_AXIS));
         for (String name : permittedModules()) {
             JButton button = new JButton(name);
+            button.setHorizontalAlignment(JButton.LEFT);
+            button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
+            button.setAlignmentX(LEFT_ALIGNMENT);
             button.addActionListener(event -> showPage(name));
-            navigation.add(button);
+            moduleButtons.add(button);
+            moduleButtons.add(javax.swing.Box.createVerticalStrut(5));
         }
+
         JButton logout = new JButton("Cerrar sesión");
-        logout.addActionListener(event -> {
+        logout.setHorizontalAlignment(JButton.LEFT);
+        logout.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
+        logout.setAlignmentX(LEFT_ALIGNMENT);
+        logout.addActionListener((ActionEvent event) -> {
             dispose();
             new LoginView().setVisible(true);
         });
-        navigation.add(logout);
-        add(navigation, BorderLayout.SOUTH);
-        add(pages, BorderLayout.CENTER);
-        CardLayout layout = (CardLayout) pages.getLayout();
-        layout.show(pages, "Inicio");
+        navigation.add(new JScrollPane(moduleButtons), BorderLayout.CENTER);
+        navigation.add(logout, BorderLayout.SOUTH);
+        return navigation;
     }
 
     private JPanel homePage() {
         JPanel panel = new JPanel(new BorderLayout(12, 12));
-        panel.add(new JLabel("Panel principal — " + usuario.getRole(),
-                JLabel.CENTER), BorderLayout.NORTH);
+        JLabel heading = SwingStyle.title("Panel principal");
+        panel.add(heading, BorderLayout.NORTH);
         JTextArea information = new JTextArea(
-                "DermaCitas: gestión administrativa de citas e inventario.\n"
-                + "Seleccione un módulo para consultar o registrar información.");
+                "Bienvenido/a. Desde el menú puede gestionar las funciones habilitadas "
+                + "para su rol.\n\nDermaCitas: gestión administrativa de citas e inventario.");
         information.setEditable(false);
         information.setLineWrap(true);
         information.setWrapStyleWord(true);
-        panel.add(new JScrollPane(information), BorderLayout.CENTER);
+        information.setOpaque(false);
+        information.setFont(information.getFont().deriveFont(15f));
+        panel.add(information, BorderLayout.CENTER);
+        SwingStyle.apply(panel);
         return panel;
+    }
+
+    private void addPage(String name, JPanel page) {
+        pages.add(page, name);
+        pageMap.put(name, page);
     }
 
     private boolean hasInventoryAccess() {

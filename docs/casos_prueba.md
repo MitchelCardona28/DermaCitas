@@ -4,7 +4,7 @@
 
 **Estado** usa exclusivamente `Pendiente`, `Aprobado` o `Fallido`. Todos los casos comienzan como `Pendiente` y deben cambiarse únicamente después de ejecutar la verificación contra `PI_Dermacitas_Oficial.md`.
 
-Los casos CP-001–CP-046 cubren el flujo normal y alternativo de CU-01–CU-23; CP-047–CP-062 cubren RN-01–RN-16; CP-063–CP-070 cubren RNF-01, RNF-04, RNF-05, RNF-06, RNF-07, RNF-08, RNF-09 y RNF-12.
+Los casos CP-001–CP-046 cubren el flujo normal y alternativo de CU-01–CU-23; CP-047–CP-062 cubren RN-01–RN-16; CP-063–CP-070 cubren RNF-01, RNF-04, RNF-05, RNF-06, RNF-07, RNF-08, RNF-09 y RNF-12. CP-071–CP-074 registran las pruebas unitarias de validación de stock; CP-075 y CP-076 quedan para la verificación con base de datos y GUI; CP-077–CP-081 registran las pruebas de atomicidad transaccional ya ejecutadas contra MySQL.
 
 | ID Caso | Requerimiento / CU asociado | Descripción | Datos de entrada | Resultado esperado | Estado |
 |---|---|---|---|---|---|
@@ -78,6 +78,17 @@ Los casos CP-001–CP-046 cubren el flujo normal y alternativo de CU-01–CU-23;
 | CP-068 | RNF-08 | Verificar evidencia no funcional | Recuperar métrica y criterio oficial; ejecutar la medición/verificación que indique y conservar resultados. | Se satisface el umbral oficial y se conserva evidencia. | Pendiente |
 | CP-069 | RNF-09 | Verificar evidencia no funcional | Recuperar métrica y criterio oficial; ejecutar la medición/verificación que indique y conservar resultados. | Se satisface el umbral oficial y se conserva evidencia. | Pendiente |
 | CP-070 | RNF-12 | Verificar evidencia no funcional | Recuperar métrica y criterio oficial; ejecutar la medición/verificación que indique y conservar resultados. | Se satisface el umbral oficial y se conserva evidencia. | Pendiente |
+| CP-071 | RN-08 | Entrada dentro del límite | Stock 10, entrada 8 | El nuevo stock calculado es 18. | Aprobado |
+| CP-072 | RN-08 | Salida dentro del stock | Stock 10, salida 8 | El nuevo stock calculado es 2. | Aprobado |
+| CP-073 | RN-08 | Rechazo de salida excesiva | Stock 5, salida 6 | Se rechaza la operación y el stock no puede quedar negativo. | Aprobado |
+| CP-074 | RN-08 | Rechazo de overflow de entrada | Stock `Integer.MAX_VALUE`, entrada 1 | Se rechaza la operación por exceder el límite de stock. | Aprobado |
+| CP-075 | RNF-05, RNF-09 | Pool y conexión con MySQL | Ejecutar la prueba de integración con `-Ddermacitas.integration=true`; verificar préstamo/cierre de conexiones y operaciones. | Las conexiones vuelven al pool y el DAO funciona con la base configurada. | Pendiente |
+| CP-076 | RNF-08 | Captura de fecha y hora de cita | En GUI, elegir fecha en agenda/disponibilidad y hora en agendamiento; intentar dejar la fecha vacía. | Los selectores reflejan fecha/hora elegidas y la fecha vacía muestra validación. | Pendiente |
+| CP-077 | RNF-05, RN-08 | Atomicidad de movimiento de inventario rechazado | Producto con stock 5; registrar salida de 6 mediante `InventarioDAO.move`. | La transacción revierte: el stock sigue en 5 y no se crea fila en `movimiento_inventario`. | Aprobado |
+| CP-078 | RNF-05, RN-09 | Atomicidad de movimiento de inventario aceptado | Producto con stock 3; registrar entrada de 4. | El stock queda en 7 y existe exactamente un movimiento registrado en la misma transacción. | Aprobado |
+| CP-079 | RNF-05, RN-14 | Atomicidad al rechazar cita por servicio de otra especialidad | Agendar con el servicio de una especialidad distinta a la del dermatólogo, en fecha y hora hábiles. | Se rechaza sin persistir la cita ni escribir en `bitacora`; los conteos no cambian. | Aprobado |
+| CP-080 | RNF-05, RN-06 | Atomicidad ante estado de cita inválido | Invocar `CitaDAO.cambiarEstado` con un destino fuera del ciclo permitido (por ejemplo `CANCELADA`). | Se rechaza y la cita conserva su estado anterior. | Aprobado |
+| CP-081 | RN-16, RNF-05 | Baja de dermatólogo desactiva su cuenta en la misma transacción | Crear un dermatólogo con cuenta activa y ejecutar `AgendaAdminDAO.darDeBajaDermatologo`. | Dermatólogo y usuario quedan en `INACTIVO` dentro de una sola transacción; si falla, ninguno cambia. | Aprobado |
 
 ## Registro de ejecución
 

@@ -1,3 +1,5 @@
 /home/mitchel-cardona/NetBeansProjects/dermacitas/src/test/java/com/mycompany/dermacitas/config/DatabaseConnectionTest.java
+/home/mitchel-cardona/NetBeansProjects/dermacitas/src/test/java/com/mycompany/dermacitas/dao/InventoryStockValidationTest.java
+/home/mitchel-cardona/NetBeansProjects/dermacitas/src/test/java/com/mycompany/dermacitas/dao/TransactionAtomicityTest.java
 /home/mitchel-cardona/NetBeansProjects/dermacitas/src/test/java/com/mycompany/dermacitas/security/PasswordHasherTest.java
 /home/mitchel-cardona/NetBeansProjects/dermacitas/src/test/java/com/mycompany/dermacitas/util/AppointmentNoticePolicyTest.java

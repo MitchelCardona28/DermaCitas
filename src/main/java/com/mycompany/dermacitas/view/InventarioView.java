@@ -42,10 +42,11 @@ public class InventarioView extends JPanel {
     public InventarioView(Usuario usuario) {
         super(new BorderLayout(8, 8));
         this.usuario = usuario;
-        add(new JLabel("Inventario actual y movimientos"), BorderLayout.NORTH);
+        add(SwingStyle.title("Inventario actual y movimientos"), BorderLayout.NORTH);
         add(new JScrollPane(table), BorderLayout.CENTER);
         add(buildMovementForm(), BorderLayout.SOUTH);
         cargar();
+        SwingStyle.apply(this);
     }
 
     private JPanel buildMovementForm() {
