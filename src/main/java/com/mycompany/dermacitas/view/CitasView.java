@@ -31,8 +31,8 @@ public class CitasView extends JPanel {
     private final Usuario usuario;
     private final CitaController controller = new CitaController();
     private final DefaultTableModel tableModel = new DefaultTableModel(
-            new Object[]{"ID", "Paciente", "Dermatólogo", "Servicio", "Consultorio",
-                "Fecha", "Hora", "Estado"}, 0) {
+            new Object[]{"ID", "Paciente ID", "Dermatólogo ID", "Servicio ID",
+                "Consultorio ID", "Fecha", "Hora", "Estado"}, 0) {
         @Override
         public boolean isCellEditable(int row, int column) {
             return false;
@@ -117,6 +117,7 @@ public class CitasView extends JPanel {
         }
         if (usuario.getRole() == Role.DERMATOLOGO
                 || usuario.getRole() == Role.ADMINISTRADOR) {
+            actions.add(new JLabel("Resultado de atención"));
             JButton attended = new JButton("Atendida");
             attended.addActionListener(event -> cambiarEstado("ATENDIDA"));
             actions.add(attended);
@@ -219,6 +220,16 @@ public class CitasView extends JPanel {
         String motivo = JOptionPane.showInputDialog(this,
                 "Motivo de cancelación (obligatorio):");
         if (motivo == null) {
+            return;
+        }
+        if (motivo.isBlank()) {
+            message("El motivo de cancelación es obligatorio.",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        if (JOptionPane.showConfirmDialog(this,
+                "¿Cancelar la cita seleccionada?", "Confirmar cancelación",
+                JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
             return;
         }
         try {
