@@ -1,5 +1,18 @@
+# Plantilla de configuración. Copiar a db.properties (archivo ignorado por git)
+# o, preferiblemente, definir las credenciales como variables de entorno.
+# Prioridad de ConnectionFactory: -D<propiedad> > variable de entorno > este archivo.
+#
+# Variables de entorno equivalentes:
+#   DERMACITAS_DB_URL, DERMACITAS_DB_USER, DERMACITAS_DB_PASSWORD
+#
+# Ajuste recomendado de MySQL (sql/schema.sql):
+#   CREATE USER 'dermacitas_app'@'localhost' IDENTIFIED BY '<contraseña fuerte>';
+#   GRANT SELECT, INSERT, UPDATE ON dermacitas.* TO 'dermacitas_app'@'localhost';
+#
+# Nota: la aplicación no emite DELETE (RN-06, RF-26, RNF-12), por lo que el
+# usuario de la aplicación no necesita ese privilegio.
 db.url=jdbc:mysql://localhost:3306/dermacitas
 db.user=dermacitas_app
-db.password=admin123*
+db.password=CAMBIAR_ESTA_CONTRASENA
 db.pool.maximumSize=10
 db.pool.minimumIdle=1

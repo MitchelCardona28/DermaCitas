@@ -41,7 +41,7 @@ public class BitacoraDAO {
                 statement.setDate(parameter++, java.sql.Date.valueOf(desde));
             }
             if (hasta != null) {
-                statement.setDate(parameter, java.sql.Date.valueOf(hasta));
+                statement.setDate(parameter++, java.sql.Date.valueOf(hasta));
             }
             try (ResultSet result = statement.executeQuery()) {
                 List<RegistroBitacora> entries = new ArrayList<>();

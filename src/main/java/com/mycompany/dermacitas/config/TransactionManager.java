@@ -49,6 +49,14 @@ public final class TransactionManager {
      * (for example a business-rule violation detected mid-transaction).
      * </p>
      *
+     * <p>
+     * The connection is returned to the pool in auto-commit mode without an
+     * intermediate {@code setAutoCommit(true)} call: HikariCP resets the flag
+     * when the connection is recycled, and restoring it while the connection is
+     * still borrowed would implicitly commit any statement left pending after
+     * a failed rollback.
+     * </p>
+     *
      * @param description short label used for logging, e.g. {@code "agendar cita"}
      * @param work        the statements to execute atomically
      * @param <T>         result type
@@ -68,8 +76,6 @@ public final class TransactionManager {
             } catch (SQLException | RuntimeException exception) {
                 rollback(connection, description, exception);
                 throw exception;
-            } finally {
-                restoreAutoCommit(connection);
             }
         }
     }
@@ -96,16 +102,6 @@ public final class TransactionManager {
             LOGGER.log(Level.SEVERE,
                     "No fue posible revertir la transacción: " + description,
                     rollbackException);
-        }
-    }
-
-    private static void restoreAutoCommit(Connection connection) {
-        try {
-            connection.setAutoCommit(true);
-        } catch (SQLException exception) {
-            LOGGER.log(Level.WARNING,
-                    "No fue posible restaurar auto-commit en la conexión",
-                    exception);
         }
     }
 }

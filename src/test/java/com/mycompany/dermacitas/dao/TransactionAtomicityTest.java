@@ -105,6 +105,39 @@ class TransactionAtomicityTest {
     }
 
     @Test
+    void checkInAndAttendanceUpdateExactlyOneAppointmentAndAuditIt()
+            throws Exception {
+        requireIntegration();
+        Probe probe = findProbeContext();
+        Assumptions.assumeTrue(probe != null, "No seed appointment is available");
+
+        int appointmentId = insertProbeAppointment(probe.actorId());
+        try {
+            CitaDAO appointments = new CitaDAO();
+
+            // Reception check-in: the bind indexes must be 1-based and match the
+            // single placeholder, otherwise MySQL answers
+            // "Parameter index out of range".
+            appointments.registrarIngreso(appointmentId, probe.actorId());
+            assertEquals("ASISTIDA", appointmentStatus(appointmentId),
+                    "El ingreso debe dejar la cita en estado ASISTIDA (RF-16)");
+            assertEquals(1, countBitacoraForAppointment(appointmentId),
+                    "El ingreso debe registrarse una sola vez en la bitácora (RN-12)");
+
+            appointments.cambiarEstado(appointmentId, "ATENDIDA", probe.actorId());
+            assertEquals("ATENDIDA", appointmentStatus(appointmentId),
+                    "El dermatólogo debe poder cerrar la atención (RF-16)");
+
+            assertThrows(IllegalArgumentException.class,
+                    () -> appointments.cambiarEstado(appointmentId, "NO_ATENDIDA",
+                            probe.actorId()),
+                    "Una cita ya atendida no admite un segundo cierre");
+        } finally {
+            deleteProbeAppointment(appointmentId);
+        }
+    }
+
+    @Test
     void deactivatingDermatologistAlsoDeactivatesUserAccount() throws Exception {
         requireIntegration();
         Probe probe = findProbeContext();
@@ -166,6 +199,65 @@ class TransactionAtomicityTest {
                     throw new SQLException(
                             "El seed no contiene un servicio de otra especialidad");
                 }
+                return result.getInt(1);
+            }
+        }
+    }
+
+    private int insertProbeAppointment(int actorId) throws SQLException {
+        String sql = """
+                INSERT INTO cita
+                (id_paciente, id_dermatologo, id_servicio, id_consultorio,
+                 id_usuario_registra, fecha, hora_inicio, estado)
+                SELECT c.id_paciente, c.id_dermatologo, c.id_servicio,
+                       c.id_consultorio, ?, DATE_ADD(CURDATE(), INTERVAL 400 DAY),
+                       c.hora_inicio, 'PROGRAMADA'
+                FROM cita c
+                JOIN dermatologo d ON d.id_dermatologo = c.id_dermatologo
+                WHERE d.estado = 'ACTIVO'
+                LIMIT 1
+                """;
+        try (Connection connection = ConnectionFactory.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql,
+                        PreparedStatement.RETURN_GENERATED_KEYS)) {
+            statement.setInt(1, actorId);
+            statement.executeUpdate();
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                if (!keys.next()) {
+                    throw new SQLException("No se generó la cita de prueba");
+                }
+                return keys.getInt(1);
+            }
+        }
+    }
+
+    private void deleteProbeAppointment(int appointmentId) throws SQLException {
+        try (Connection connection = ConnectionFactory.getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                execute(connection,
+                        "DELETE FROM bitacora WHERE entidad = 'cita' "
+                                + "AND id_registro_afectado = ?",
+                        appointmentId);
+                execute(connection, "DELETE FROM cita WHERE id_cita = ?", appointmentId);
+                connection.commit();
+            } catch (SQLException exception) {
+                connection.rollback();
+                throw exception;
+            } finally {
+                connection.setAutoCommit(true);
+            }
+        }
+    }
+
+    private int countBitacoraForAppointment(int appointmentId) throws SQLException {
+        try (Connection connection = ConnectionFactory.getConnection();
+                PreparedStatement statement = connection.prepareStatement(
+                        "SELECT COUNT(*) FROM bitacora "
+                                + "WHERE entidad = 'cita' AND id_registro_afectado = ?")) {
+            statement.setInt(1, appointmentId);
+            try (ResultSet result = statement.executeQuery()) {
+                result.next();
                 return result.getInt(1);
             }
         }

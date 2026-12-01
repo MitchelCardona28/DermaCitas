@@ -22,8 +22,8 @@ public class CitaDAO {
     private final BitacoraDAO bitacoraDAO = new BitacoraDAO();
 
     public Cita schedule(int idPaciente, int idDermatologo, int idServicio,
-                         int idConsultorio, int idUsuario, LocalDate date,
-                         LocalTime start) throws SQLException {
+            int idConsultorio, int idUsuario, LocalDate date,
+            LocalTime start) throws SQLException {
         return TransactionManager.inTransaction("agendar cita", connection -> {
             int duration = findDuration(connection, idServicio);
             validateFuture(date, start);
@@ -76,7 +76,7 @@ public class CitaDAO {
                 """ + (idDermatologo == null ? "" : " AND id_dermatologo = ? ")
                 + " ORDER BY hora_inicio";
         try (Connection connection = ConnectionFactory.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+                PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setDate(1, Date.valueOf(date));
             if (idDermatologo != null) {
                 statement.setInt(2, idDermatologo);
@@ -98,7 +98,7 @@ public class CitaDAO {
                 FROM cita WHERE id_paciente = ? ORDER BY fecha DESC, hora_inicio
                 """;
         try (Connection connection = ConnectionFactory.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+                PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, idPaciente);
             try (ResultSet result = statement.executeQuery()) {
                 List<Cita> citas = new ArrayList<>();
@@ -111,23 +111,23 @@ public class CitaDAO {
     }
 
     public List<Cita> listForPerson(int idPersona) throws SQLException {
-            String sql = """
-                    SELECT c.id_cita, c.id_paciente, c.id_dermatologo, c.id_servicio,
-                           c.id_consultorio, c.fecha, c.hora_inicio, c.estado
-                    FROM cita c
-                    JOIN paciente p ON p.id_paciente = c.id_paciente
-                    WHERE p.id_persona = ?
-                    ORDER BY c.fecha DESC, c.hora_inicio
-                    """;
-            try (Connection connection = ConnectionFactory.getConnection();
-                 PreparedStatement statement = connection.prepareStatement(sql)) {
-                statement.setInt(1, idPersona);
-                try (ResultSet result = statement.executeQuery()) {
-                    List<Cita> citas = new ArrayList<>();
-                    while (result.next()) {
-                        citas.add(mapCita(result));
-                    }
-                    return citas;
+        String sql = """
+                SELECT c.id_cita, c.id_paciente, c.id_dermatologo, c.id_servicio,
+                       c.id_consultorio, c.fecha, c.hora_inicio, c.estado
+                FROM cita c
+                JOIN paciente p ON p.id_paciente = c.id_paciente
+                WHERE p.id_persona = ?
+                ORDER BY c.fecha DESC, c.hora_inicio
+                """;
+        try (Connection connection = ConnectionFactory.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, idPersona);
+            try (ResultSet result = statement.executeQuery()) {
+                List<Cita> citas = new ArrayList<>();
+                while (result.next()) {
+                    citas.add(mapCita(result));
+                }
+                return citas;
             }
         }
     }
@@ -157,16 +157,16 @@ public class CitaDAO {
     public List<Object[]> listarConsultoriosActivos() throws SQLException {
         return listarOpciones(
                 "SELECT id_consultorio, nombre FROM consultorio "
-                + "WHERE estado = 'ACTIVO' ORDER BY nombre");
+                        + "WHERE estado = 'ACTIVO' ORDER BY nombre");
     }
 
     private List<Object[]> listarOpciones(String sql) throws SQLException {
         try (Connection connection = ConnectionFactory.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql);
-             ResultSet result = statement.executeQuery()) {
+                PreparedStatement statement = connection.prepareStatement(sql);
+                ResultSet result = statement.executeQuery()) {
             List<Object[]> options = new ArrayList<>();
             while (result.next()) {
-                options.add(new Object[]{result.getInt(1), result.getString(2)});
+                options.add(new Object[] { result.getInt(1), result.getString(2) });
             }
             return options;
         }
@@ -205,11 +205,11 @@ public class CitaDAO {
                 statement.setInt(2, idServicio);
                 try (ResultSet result = statement.executeQuery()) {
                     while (result.next()) {
-                        schedules.add(new int[]{
-                            result.getInt("id_dermatologo"),
-                            result.getInt("id_consultorio"),
-                            result.getTime("hora_inicio").toLocalTime().toSecondOfDay(),
-                            result.getTime("hora_fin").toLocalTime().toSecondOfDay()
+                        schedules.add(new int[] {
+                                result.getInt("id_dermatologo"),
+                                result.getInt("id_consultorio"),
+                                result.getTime("hora_inicio").toLocalTime().toSecondOfDay(),
+                                result.getTime("hora_fin").toLocalTime().toSecondOfDay()
                         });
                     }
                 }
@@ -237,7 +237,7 @@ public class CitaDAO {
     }
 
     public void reprogramar(int idCita, LocalDate date, LocalTime time,
-                            int idUsuario, int minimumNoticeHours)
+            int idUsuario, int minimumNoticeHours)
             throws SQLException {
         TransactionManager.runAtomically("reprogramar cita", connection -> {
             Cita cita = lockScheduled(connection, idCita);
@@ -257,7 +257,7 @@ public class CitaDAO {
             }
             try (PreparedStatement statement = connection.prepareStatement(
                     "UPDATE cita SET fecha = ?, hora_inicio = ?, "
-                    + "fecha_modificacion = NOW() WHERE id_cita = ?")) {
+                            + "fecha_modificacion = NOW() WHERE id_cita = ?")) {
                 statement.setDate(1, Date.valueOf(date));
                 statement.setTime(2, Time.valueOf(time));
                 statement.setInt(3, idCita);
@@ -270,7 +270,7 @@ public class CitaDAO {
     }
 
     public void cancelar(int idCita, String reason, int idUsuario,
-                         int minimumNoticeHours) throws SQLException {
+            int minimumNoticeHours) throws SQLException {
         if (reason == null || reason.isBlank()) {
             throw new IllegalArgumentException("El motivo de cancelación es obligatorio");
         }
@@ -281,7 +281,7 @@ public class CitaDAO {
                     java.time.LocalDateTime.now());
             try (PreparedStatement statement = connection.prepareStatement(
                     "UPDATE cita SET estado = 'CANCELADA', motivo_cancelacion = ?, "
-                    + "fecha_modificacion = NOW() WHERE id_cita = ?")) {
+                            + "fecha_modificacion = NOW() WHERE id_cita = ?")) {
                 statement.setString(1, reason.trim());
                 statement.setInt(2, idCita);
                 statement.executeUpdate();
@@ -301,37 +301,60 @@ public class CitaDAO {
         updateStatus(idCita, state, idUsuario, false);
     }
 
+    /**
+     * Applies an attendance status change requested by CU-15 (RF-16).
+     *
+     * <p>
+     * Reception registers the arrival as {@code ASISTIDA} ({@code checkIn ==
+     * true}) and the dermatologist records {@code ATENDIDA} or {@code
+     * NO_ATENDIDA} ({@code checkIn == false}); the latter is only allowed from a
+     * {@code PROGRAMADA} or {@code ASISTIDA} appointment. Both paths run in one
+     * atomic transaction together with the audit entry (RNF-05, RN-12).
+     * </p>
+     *
+     * @param idCita    appointment to update
+     * @param state     target status from RN-06
+     * @param idUsuario user performing the change, recorded in the audit log
+     * @param checkIn   {@code true} when reception registers the patient arrival
+     * @throws SQLException             if the database operation fails
+     * @throws IllegalArgumentException if the status is invalid or the
+     *                                  transition is not allowed
+     */
     private void updateStatus(int idCita, String state, int idUsuario,
-                              boolean checkIn) throws SQLException {
+            boolean checkIn) throws SQLException {
         if (!Set.of("ASISTIDA", "NO_ASISTIDA", "ATENDIDA", "NO_ATENDIDA")
                 .contains(state)) {
             throw new IllegalArgumentException("Estado de atención inválido");
         }
-        String arrival = checkIn ? "hora_llegada = NOW(), " : "";
-        String stateCondition = checkIn
-                ? " AND fecha = CURDATE() AND estado = 'PROGRAMADA'"
-                : " AND estado IN ('PROGRAMADA', 'ASISTIDA')";
         TransactionManager.runAtomically("actualizar estado de cita", connection -> {
-            try (PreparedStatement statement = connection.prepareStatement(
-                    "UPDATE cita SET " + arrival + "estado = ?, "
-                    + "fecha_modificacion = NOW() WHERE id_cita = ?" + stateCondition)) {
+            // Blocks the row so concurrent updates serialize (RNF-05)
+            lockForStatusChange(connection, idCita);
+            // One placeholder per bound value; indexes start at 1, never 0
+            String sql = checkIn
+                    ? "UPDATE cita SET estado = ?, hora_llegada = NOW(), "
+                            + "fecha_modificacion = NOW() "
+                            + "WHERE id_cita = ? AND estado = 'PROGRAMADA'"
+                    : "UPDATE cita SET estado = ?, fecha_modificacion = NOW() "
+                            + "WHERE id_cita = ? "
+                            + "AND estado IN ('PROGRAMADA', 'ASISTIDA')";
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
                 statement.setString(1, state);
                 statement.setInt(2, idCita);
                 if (statement.executeUpdate() != 1) {
                     throw new IllegalArgumentException(
                             "La cita no permite el cambio de estado solicitado");
                 }
-                bitacoraDAO.insert(connection, idUsuario, "MODIFICAR",
-                        "cita", idCita, "Estado cambiado a " + state);
             }
+            bitacoraDAO.insert(connection, idUsuario, "MODIFICAR",
+                    "cita", idCita, "Estado cambiado a " + state);
             return null;
         });
     }
 
     private boolean existsCrossing(Connection connection, int dermatologistId,
-                                   int officeId, int patientId, LocalDate date,
-                                   LocalTime start, int duration,
-                                   Integer excludedCitaId) throws SQLException {
+            int officeId, int patientId, LocalDate date,
+            LocalTime start, int duration,
+            Integer excludedCitaId) throws SQLException {
         String sql = """
                 SELECT 1
                 FROM cita c
@@ -378,6 +401,41 @@ public class CitaDAO {
         }
     }
 
+    /**
+     * Locks one appointment so its status can be changed atomically and rejects
+     * cancelled appointments.
+     *
+     * <p>
+     * The row is locked with {@code SELECT ... FOR UPDATE}, so two concurrent
+     * check-ins or attendance marks on the same appointment serialize instead of
+     * both succeeding (RNF-05). Cancelled appointments are never transitioned, in
+     * line with RN-06.
+     * </p>
+     *
+     * @param connection transactional connection supplied by
+     *                   {@link TransactionManager}
+     * @param idCita     appointment whose status is about to change
+     * @throws SQLException             if the lock cannot be taken
+     * @throws IllegalArgumentException if the appointment does not exist or is
+     *                                  already CANCELADA
+     */
+    private void lockForStatusChange(Connection connection, int idCita)
+            throws SQLException {
+        String sql = "SELECT estado FROM cita WHERE id_cita = ? FOR UPDATE";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, idCita);
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    throw new IllegalArgumentException("La cita no existe");
+                }
+                if ("CANCELADA".equals(result.getString("estado"))) {
+                    throw new IllegalArgumentException(
+                            "Una cita cancelada no puede cambiar de estado");
+                }
+            }
+        }
+    }
+
     private int findDuration(Connection connection, int idServicio)
             throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(
@@ -393,7 +451,7 @@ public class CitaDAO {
     }
 
     private void lockResources(Connection connection, int dermatologistId,
-                               int officeId, int patientId) throws SQLException {
+            int officeId, int patientId) throws SQLException {
         lockRow(connection, "SELECT id_dermatologo FROM dermatologo "
                 + "WHERE id_dermatologo = ? AND estado = 'ACTIVO'",
                 dermatologistId, "El dermatólogo no está activo");
@@ -418,9 +476,9 @@ public class CitaDAO {
     }
 
     private void validateServiceAndSchedule(Connection connection, int dermatologistId,
-                                            int serviceId, int officeId,
-                                            LocalDate date, LocalTime start,
-                                            int duration) throws SQLException {
+            int serviceId, int officeId,
+            LocalDate date, LocalTime start,
+            int duration) throws SQLException {
         String sql = """
                 SELECT 1
                 FROM dermatologo d
@@ -466,7 +524,7 @@ public class CitaDAO {
     private boolean hasRelationship(String sql, int idCita, int relatedId)
             throws SQLException {
         try (Connection connection = ConnectionFactory.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+                PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, idCita);
             statement.setInt(2, relatedId);
             try (ResultSet result = statement.executeQuery()) {

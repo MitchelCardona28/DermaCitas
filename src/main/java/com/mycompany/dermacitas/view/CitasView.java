@@ -224,7 +224,9 @@ public class CitasView extends JPanel {
         try {
             controller.cancelar(usuario, idCita, motivo);
             cargar();
-        } catch (SQLException | IllegalArgumentException | SecurityException exception) {
+        } catch (SQLException exception) {
+            message(connectionError("cancelar la cita"), JOptionPane.ERROR_MESSAGE);
+        } catch (IllegalArgumentException | SecurityException exception) {
             message(exception.getMessage(), JOptionPane.WARNING_MESSAGE);
         }
     }
@@ -257,7 +259,9 @@ public class CitasView extends JPanel {
             controller.reprogramar(usuario, idCita,
                     SwingStyle.selectedDate(date), selectedTime(time));
             cargar();
-        } catch (SQLException | IllegalArgumentException | SecurityException exception) {
+        } catch (SQLException exception) {
+            message(connectionError("reprogramar la cita"), JOptionPane.ERROR_MESSAGE);
+        } catch (IllegalArgumentException | SecurityException exception) {
             message(exception.getMessage(), JOptionPane.WARNING_MESSAGE);
         }
     }
@@ -274,7 +278,10 @@ public class CitasView extends JPanel {
                 controller.registrarEstado(usuario, idCita, estado);
             }
             cargar();
-        } catch (SQLException | IllegalArgumentException | SecurityException exception) {
+        } catch (SQLException exception) {
+            message(connectionError("actualizar el estado de la cita"),
+                    JOptionPane.ERROR_MESSAGE);
+        } catch (IllegalArgumentException | SecurityException exception) {
             message(exception.getMessage(), JOptionPane.WARNING_MESSAGE);
         }
     }
@@ -319,6 +326,11 @@ public class CitasView extends JPanel {
 
     private void message(String text, int type) {
         JOptionPane.showMessageDialog(this, text, "DermaCitas", type);
+    }
+
+    private String connectionError(String action) {
+        return "No fue posible " + action
+                + ". Verifique la conexión con la base de datos e intente de nuevo.";
     }
 
     private record Choice(int id, String label) {
