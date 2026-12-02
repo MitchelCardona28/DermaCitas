@@ -119,15 +119,30 @@ public class LoginView extends JFrame {
         try {
             Usuario usuario = controller.login(
                     usernameField.getText().trim(), passwordField.getPassword());
+            // The credentials are no longer needed on this screen: wipe the
+            // buffer before handing control to the main shell (RNF-01).
+            passwordField.setText("");
             dispose();
             new MainFrame(usuario).setVisible(true);
         } catch (IllegalArgumentException exception) {
+            passwordField.setText("");
+            passwordField.requestFocusInWindow();
             JOptionPane.showMessageDialog(this, exception.getMessage(),
                     "Inicio de sesión", JOptionPane.WARNING_MESSAGE);
-        } catch (java.sql.SQLException | IllegalStateException exception) {
+        } catch (java.sql.SQLException exception) {
+            // The session is not lost and the window stays open; show the real
+            // reason so the operator can distinguish bad credentials from a
+            // down or misconfigured database (RNF-09).
             JOptionPane.showMessageDialog(this,
-                    "No fue posible conectar con la base de datos. Verifique db.properties.",
+                    "No fue posible conectar con la base de datos.\n"
+                            + "Verifique db.properties y que MySQL esté disponible.\n\n"
+                            + "Detalle: " + exception.getMessage(),
                     "Error de conexión", JOptionPane.ERROR_MESSAGE);
+        } catch (IllegalStateException exception) {
+            JOptionPane.showMessageDialog(this,
+                    "La configuración de conexión es inválida.\n\nDetalle: "
+                            + exception.getMessage(),
+                    "Error de configuración", JOptionPane.ERROR_MESSAGE);
         }
     }
 }

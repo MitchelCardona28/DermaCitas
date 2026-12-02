@@ -1,7 +1,6 @@
 package com.mycompany.dermacitas.view;
 
 import com.mycompany.dermacitas.controller.InventarioController;
-import com.mycompany.dermacitas.dao.InventarioDAO;
 import com.mycompany.dermacitas.model.Producto;
 import com.mycompany.dermacitas.model.Usuario;
 import com.mycompany.dermacitas.security.Role;
@@ -26,7 +25,6 @@ import javax.swing.table.DefaultTableModel;
 /** Inventory view for CU-16 to CU-20. */
 public class InventarioView extends JPanel {
     private final Usuario usuario;
-    private final InventarioDAO dao = new InventarioDAO();
     private final InventarioController controller = new InventarioController();
     private final DefaultTableModel tableModel = new DefaultTableModel(
             new Object[]{"ID", "Código", "Producto", "Categoría", "Stock", "Mínimo", "Precio", "Estado"}, 0) {
@@ -356,7 +354,7 @@ public class InventarioView extends JPanel {
             tableModel.setRowCount(0);
             productChoice.removeAllItems();
             productsById.clear();
-            for (Producto product : dao.listarProductos()) {
+            for (Producto product : controller.productos(usuario)) {
                 productsById.put(product.id(), product);
                 tableModel.addRow(new Object[]{
                     product.id(), product.codigo(), product.nombre(), product.categoria(),
@@ -367,7 +365,7 @@ public class InventarioView extends JPanel {
                             product.codigo() + " - " + product.nombre()));
                 }
             }
-        } catch (SQLException exception) {
+        } catch (SQLException | SecurityException exception) {
             mostrarErrorConexion();
         }
     }

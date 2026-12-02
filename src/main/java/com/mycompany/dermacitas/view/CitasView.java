@@ -55,9 +55,20 @@ public class CitasView extends JPanel {
         if (usuario.getRole() != Role.PACIENTE) {
             patientField.setToolTipText("Id del paciente");
         }
-        cargarOpciones();
+        // Only roles allowed to book (RF-11) may load the booking catalogs;
+        // otherwise the role guard in CitaController rejects the query and the
+        // user would see an authorization error just for opening the screen.
+        if (canBook()) {
+            cargarOpciones();
+        }
         cargar();
         SwingStyle.apply(this);
+    }
+
+    private boolean canBook() {
+        return usuario.getRole() == Role.ADMINISTRADOR
+                || usuario.getRole() == Role.RECEPCIONISTA
+                || usuario.getRole() == Role.PACIENTE;
     }
 
     private String titleForRole() {
@@ -80,9 +91,7 @@ public class CitasView extends JPanel {
         root.add(query, BorderLayout.NORTH);
 
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEADING));
-        if (usuario.getRole() == Role.ADMINISTRADOR
-                || usuario.getRole() == Role.RECEPCIONISTA
-                || usuario.getRole() == Role.PACIENTE) {
+        if (canBook()) {
             if (usuario.getRole() != Role.PACIENTE) {
                 actions.add(new JLabel("Paciente ID"));
                 actions.add(patientField);

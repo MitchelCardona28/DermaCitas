@@ -22,7 +22,7 @@ Tabla 16 y secciones 4.2.2 a 4.2.6 de `PI_Dermacitas_Oficial.md`.
 | RF-16, RF-17 | CU-15 | `CitaController`, `PacienteController` | `CitaDAO`, `PacienteDAO` | `RecepcionView` |
 | RF-18 | CU-16 | `InventarioController` | `InventarioDAO`, `Producto` | `InventarioView` |
 | RF-19 | CU-17 | `InventarioController` | `InventarioDAO` | `InventarioView` |
-| RF-20, RF-21 | CU-18, CU-19 | `InventarioController` | `InventarioDAO`, `trg_alerta_stock` | `InventarioView` |
+| RF-20, RF-21 | CU-18, CU-19 | `InventarioController` | `InventarioDAO` (`evaluateLowStockAlert`), `trg_alerta_stock` | `InventarioView` |
 | RF-22 | CU-20 | `InventarioController` | `InventarioDAO` | `InventarioView` |
 | RF-23 | CU-21 | `ReporteController` | Consultas agregadas JDBC | Reportes |
 | RF-24 | CU-22 | `ReporteController` | Consultas agregadas JDBC | Reportes |
@@ -54,4 +54,4 @@ Tabla 16 y secciones 4.2.2 a 4.2.6 de `PI_Dermacitas_Oficial.md`.
 | RNF-09 | Captura `SQLException` y mensajes sin cierre abrupto | Desconexión controlada |
 | RNF-10 | MVC/DAO, Javadoc y convenciones Java; acceso transaccional único vía `config.TransactionManager` | Revisión estructural |
 | RNF-11 | `db.properties` externo y JVM compatible | Ejecutar en más de un SO |
-| RNF-12 | `trg_bitacora_no_update` y `trg_bitacora_no_delete` | Intentar UPDATE/DELETE |
+| RNF-12 | `trg_bitacora_no_update` y `trg_bitacora_no_delete` (creados al ejecutar `queries_crud.sql`) | Intentar UPDATE/DELETE |

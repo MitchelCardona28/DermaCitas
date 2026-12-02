@@ -13,6 +13,20 @@ Las citas de pacientes requieren al menos 24 horas para cancelar y 6 horas para
 reprogramar. Las cuentas de Administrador y Recepcionista pueden realizar estas
 operaciones sin ese umbral.
 
+### Credenciales de demostración (`seed.sql`)
+
+Todas las cuentas de prueba usan la contraseña `Derma2026`, que cumple la
+política de RNF-01 y está almacenada como hash BCrypt con sal:
+
+| Usuario | Rol |
+|---|---|
+| `admin_demo` | Administrador |
+| `recepcion_demo` | Recepcionista |
+| `dermatologo_uno` | Dermatólogo |
+| `dermatologo_dos` | Dermatólogo |
+| `paciente_demo` | Paciente |
+| `auditor_demo` | Auditor |
+
 Los entregables de trazabilidad y prueba están en `docs/`.
 
 ## Resumen

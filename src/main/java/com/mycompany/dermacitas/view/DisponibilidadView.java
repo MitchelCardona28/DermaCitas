@@ -32,6 +32,7 @@ public class DisponibilidadView extends JPanel {
             return false;
         }
     };
+    private final JTable table = new JTable(tableModel);
 
     public DisponibilidadView(Usuario usuario) {
         super(new BorderLayout(8, 8));
@@ -42,20 +43,27 @@ public class DisponibilidadView extends JPanel {
         filters.add(new JLabel("Servicio"));
         filters.add(service);
         JButton search = new JButton("Consultar");
-        search.addActionListener(event -> cargar());
+        search.addActionListener(event -> cargar(true));
         filters.add(search);
         add(filters, BorderLayout.NORTH);
-        add(new JScrollPane(new JTable(tableModel)), BorderLayout.CENTER);
+        add(new JScrollPane(table), BorderLayout.CENTER);
         cargarServicios();
+        // The grid starts empty: run the mapped CU-09 query once the service
+        // list exists, as the mockup of Fig. 22 shows the blocks immediately.
+        // The initial load stays silent so it does not interrupt the user.
+        cargar(false);
         SwingStyle.apply(this);
     }
 
-    private void cargar() {
+    private void cargar(boolean notifyEmpty) {
         try {
             LocalDate day = SwingStyle.selectedDate(date);
             Choice selected = (Choice) service.getSelectedItem();
             if (selected == null) {
-                throw new IllegalArgumentException("Seleccione un servicio activo.");
+                if (notifyEmpty) {
+                    throw new IllegalArgumentException("Seleccione un servicio activo.");
+                }
+                return;
             }
             List<HorarioDisponible> blocks = controller.disponibilidad(
                     usuario, day, selected.id());
@@ -67,7 +75,7 @@ public class DisponibilidadView extends JPanel {
                     block.disponible() ? "Disponible" : "Ocupado"
                 });
             }
-            if (blocks.isEmpty()) {
+            if (blocks.isEmpty() && notifyEmpty) {
                 JOptionPane.showMessageDialog(this,
                         "No hay horarios configurados para el servicio y la fecha.",
                         "Disponibilidad", JOptionPane.INFORMATION_MESSAGE);

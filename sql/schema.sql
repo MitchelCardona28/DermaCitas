@@ -267,37 +267,24 @@ CREATE TABLE bitacora (
 ) ENGINE=InnoDB;
 
 -- La regla RN-10 se dispara al cambiar stock; no duplica alertas activas.
+-- El INSERT ... SELECT requiere una fuente FROM: se usa la propia fila
+-- actualizada para tomar su stock y su identificador sin subconsultas sobre
+-- la tabla que el trigger está modificando.
 DELIMITER @@
 CREATE TRIGGER trg_alerta_stock
 AFTER UPDATE ON producto
 FOR EACH ROW
 BEGIN
     IF NEW.stock_actual <> OLD.stock_actual
-       AND NEW.stock_actual <= NEW.stock_minimo THEN
+       AND NEW.stock_actual <= NEW.stock_minimo
+       AND NOT EXISTS (
+           SELECT 1
+           FROM alerta_stock a
+           WHERE a.id_producto = NEW.id_producto
+             AND a.estado = 'ACTIVA'
+       ) THEN
         INSERT INTO alerta_stock (id_producto, fecha_generacion, stock_registrado)
-        SELECT NEW.id_producto, NOW(), NEW.stock_actual
-        WHERE NOT EXISTS (
-            SELECT 1
-            FROM alerta_stock a
-            WHERE a.id_producto = NEW.id_producto
-              AND a.estado = 'ACTIVA'
-        );
+        VALUES (NEW.id_producto, NOW(), NEW.stock_actual);
     END IF;
-END @@
-
-CREATE TRIGGER trg_bitacora_no_update
-BEFORE UPDATE ON bitacora
-FOR EACH ROW
-BEGIN
-    SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'La bitacora es de solo insercion';
-END @@
-
-CREATE TRIGGER trg_bitacora_no_delete
-BEFORE DELETE ON bitacora
-FOR EACH ROW
-BEGIN
-    SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'La bitacora es de solo insercion';
 END @@
 DELIMITER ;

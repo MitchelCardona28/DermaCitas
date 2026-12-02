@@ -1,15 +1,29 @@
 package com.mycompany.dermacitas.controller;
 
 import com.mycompany.dermacitas.dao.InventarioDAO;
+import com.mycompany.dermacitas.model.Producto;
 import com.mycompany.dermacitas.model.Usuario;
 import com.mycompany.dermacitas.security.Role;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.List;
 
-/** Controller for CU-17 to CU-20. */
+/** Controller for CU-16 to CU-20. */
 public class InventarioController {
     private final InventarioDAO inventarioDAO = new InventarioDAO();
+
+    /**
+     * Lists the current inventory for CU-20.
+     *
+     * @param actor authenticated user; only roles allowed by RF-22 may read
+     * @return current products with stock, minimum and category
+     * @throws SQLException    if the query fails
+     * @throws SecurityException if the role cannot read the inventory
+     */
+    public List<Producto> productos(Usuario actor) throws SQLException {
+        requireReadAccess(actor);
+        return inventarioDAO.listarProductos();
+    }
 
     public int registrarMovimiento(Usuario actor, int idProducto,
                                    String tipo, int cantidad, String motivo)

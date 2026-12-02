@@ -10,7 +10,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Atomic inventory movements for CU-17 and CU-18. */
+/** Atomic inventory movements for CU-17 and CU-18, alert evaluation for CU-19. */
 public class InventarioDAO {
     private final BitacoraDAO bitacoraDAO = new BitacoraDAO();
 
@@ -177,6 +177,9 @@ public class InventarioDAO {
             updateStock(tx, idProducto, newStock);
             insertMovement(tx, idProducto, idUsuario, type,
                     quantity, reason.trim());
+            // CU-19 extends CU-18: the alert is evaluated inside the same
+            // transaction so stock and alert are committed or rolled back together
+            evaluateLowStockAlert(tx, idProducto);
             bitacoraDAO.insert(tx, idUsuario, "MOVER",
                     "producto", idProducto,
                     type + " de inventario por " + quantity);
@@ -287,6 +290,43 @@ public class InventarioDAO {
                 "UPDATE producto SET stock_actual = ? WHERE id_producto = ?")) {
             statement.setInt(1, stock);
             statement.setInt(2, idProducto);
+            statement.executeUpdate();
+        }
+    }
+
+    /**
+     * Creates an active low-stock alert when the stock reached its minimum
+     * (RN-10, CU-19).
+     *
+     * <p>
+     * The check runs in the application so the rule holds whether or not the
+     * optional {@code trg_alerta_stock} trigger of {@code schema.sql} is
+     * installed; the {@code NOT EXISTS} guard keeps both mechanisms idempotent
+     * and avoids duplicating an alert that is still active for the product.
+     * </p>
+     *
+     * @param connection transactional connection owned by {@link #move(int, int,
+     *                   String, int, String)}
+     * @param idProducto product whose stock was just changed
+     * @throws SQLException if the alert cannot be inserted
+     */
+    private void evaluateLowStockAlert(Connection connection, int idProducto)
+            throws SQLException {
+        String sql = """
+                INSERT INTO alerta_stock
+                (id_producto, fecha_generacion, stock_registrado)
+                SELECT p.id_producto, NOW(), p.stock_actual
+                FROM producto p
+                WHERE p.id_producto = ?
+                  AND p.stock_actual <= p.stock_minimo
+                  AND NOT EXISTS (
+                      SELECT 1 FROM alerta_stock a
+                      WHERE a.id_producto = p.id_producto
+                        AND a.estado = 'ACTIVA'
+                  )
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, idProducto);
             statement.executeUpdate();
         }
     }

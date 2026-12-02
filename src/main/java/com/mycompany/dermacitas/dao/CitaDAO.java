@@ -34,6 +34,15 @@ import java.util.Set;
  * constraint of {@code schema.sql}; the Spanish labels of RN-06 are only used
  * in the UI layer.
  * </p>
+ *
+ * <p>
+ * Inside the {@link TransactionManager.TransactionalWork} lambdas the
+ * {@code Connection} argument must always be used. Calling a method that takes a
+ * {@code Connection} without forwarding that argument silently opens a second
+ * pooled connection through {@link ConnectionFactory}, so the statement runs
+ * outside the transaction and its locks and visibility no longer protect the
+ * scheduling or rescheduling rules (RN-01 to RN-04, RNF-05).
+ * </p>
  */
 public class CitaDAO {
 

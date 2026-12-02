@@ -84,11 +84,4 @@ public class BitacoraDAO {
             statement.executeUpdate();
         }
     }
-
-    public void insert(int idUsuario, String action, String entity,
-                       Integer affectedId, String detail) throws SQLException {
-        try (Connection connection = ConnectionFactory.getConnection()) {
-            insert(connection, idUsuario, action, entity, affectedId, detail);
-        }
-    }
 }

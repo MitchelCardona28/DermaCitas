@@ -473,6 +473,7 @@ ORDER BY p.nombre;
 
 -- RF-25. Registrar y consultar bitácora. Solo Administrador/Auditor consultan;
 -- schema.sql bloquea UPDATE y DELETE para todos los roles.
+-- [triggers de solo inserción: ver bloque al final del archivo]
 INSERT INTO bitacora
 (id_usuario, accion, entidad, id_registro_afectado, detalle)
 VALUES (?, ?, ?, ?, ?);
@@ -482,9 +483,37 @@ FROM bitacora b
 JOIN usuario u ON u.id_usuario = b.id_usuario
 ORDER BY b.fecha_hora DESC;
 
--- RF-26. La fuente permite eliminación física únicamente al Administrador y
--- baja lógica para otros casos, pero no identifica el tipo de registro sensible.
--- Plantilla limitada a una cuenta ya inactiva; verificar permisos y referencias
--- antes de ejecutar. Las claves foráneas impedirán borrar cuentas aún referidas.
-DELETE FROM usuario
-WHERE id_usuario = ? AND estado = 'INACTIVO';
+-- RF-26. La baja es lógica: Recepcionista, Dermatólogo y Paciente nunca
+-- eliminan ni dan de baja registros sensibles; solo cambian estado. El
+-- Administrador tampoco emite DELETE físico (RN-06, RN-07, RNF-12): desactiva
+-- la cuenta, que es el único cambio de estado admitido sobre usuario.
+UPDATE usuario
+SET estado = 'INACTIVO'
+WHERE id_usuario = ? AND estado = 'ACTIVO';
+-- Verificación de solo inserción (RNF-12): tanto el UPDATE como el DELETE sobre
+-- bitacora deben fallar con SQLSTATE 45000.
+UPDATE bitacora SET detalle = detalle WHERE id_bitacora = ?;
+DELETE FROM bitacora WHERE id_bitacora = ?;
+
+-- RNF-12. Protección de solo inserción de la bitácora.
+-- Se crea aquí, y no en schema.sql, porque seed.sql inserta datos de prueba y
+-- schema.sql se ejecuta antes: un trigger que bloqueara DELETE en ese momento
+-- impediría recargar el seed y no tendría sentido sobre una base vacía.
+-- La bitácora solo guarda altas y cambios; nunca se corrige ni se borra.
+DELIMITER @@
+CREATE TRIGGER trg_bitacora_no_update
+BEFORE UPDATE ON bitacora
+FOR EACH ROW
+BEGIN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'La bitacora es de solo insercion';
+END @@
+
+CREATE TRIGGER trg_bitacora_no_delete
+BEFORE DELETE ON bitacora
+FOR EACH ROW
+BEGIN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'La bitacora es de solo insercion';
+END @@
+DELIMITER ;
