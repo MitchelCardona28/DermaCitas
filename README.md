@@ -9,6 +9,11 @@
 4. Ejecutar `mvn test`.
 5. Ejecutar `mvn exec:java`.
 
+Para ejecutar el JAR empaquetado, compilar con `mvn package` y ejecutar
+`java -jar target/dermacitas-1.0-SNAPSHOT.jar` desde la raíz del proyecto: el
+manifiesto referencia las dependencias en `target/lib/`, que Maven copia
+durante la fase `package`.
+
 Las citas de pacientes requieren al menos 24 horas para cancelar y 6 horas para
 reprogramar. Las cuentas de Administrador y Recepcionista pueden realizar estas
 operaciones sin ese umbral.

@@ -4,14 +4,20 @@ import com.mycompany.dermacitas.controller.InventarioController;
 import com.mycompany.dermacitas.model.Producto;
 import com.mycompany.dermacitas.model.Usuario;
 import com.mycompany.dermacitas.security.Role;
+import com.mycompany.dermacitas.view.components.Card;
+import com.mycompany.dermacitas.view.components.KpiTile;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
 import java.awt.GridLayout;
+import java.awt.Insets;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
@@ -20,14 +26,23 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
-/** Inventory view for CU-16 to CU-20. */
+/**
+ * Inventory view for CU-16 to CU-20.
+ *
+ * <p>
+ * Dashboard-style screen: KPI tiles for total products, low stock and
+ * active alerts; a product table with stock severity pills; and a movement card
+ * that keeps the catalog and movement actions grouped (RF-18 to RF-22).
+ * </p>
+ */
 public class InventarioView extends JPanel {
     private final Usuario usuario;
     private final InventarioController controller = new InventarioController();
     private final DefaultTableModel tableModel = new DefaultTableModel(
-            new Object[]{"ID", "Código", "Producto", "Categoría", "Stock", "Mínimo", "Precio", "Estado"}, 0) {
+            new Object[] { "ID", "Código", "Producto", "Categoría", "Stock", "Mínimo", "Precio", "Estado" }, 0) {
         @Override
         public boolean isCellEditable(int row, int column) {
             return false;
@@ -35,80 +50,180 @@ public class InventarioView extends JPanel {
     };
     private final JTable table = new JTable(tableModel);
     private final JComboBox<ProductChoice> productChoice = new JComboBox<>();
+    private final JTextField quantity = new JTextField(6);
+    private final JTextField reason = new JTextField(16);
+    private final JComboBox<String> type = new JComboBox<>(new String[] { "ENTRADA", "SALIDA" });
     private final Map<Integer, Producto> productsById = new HashMap<>();
+    private final KpiTile totalTile = new KpiTile("Productos activos",
+            SwingStyle.BRAND, "en catálogo");
+    private final KpiTile lowStockTile = new KpiTile("Stock bajo",
+            SwingStyle.WARNING, "≤ stock mínimo");
+    private final KpiTile alertsTile = new KpiTile("Alertas activas",
+            SwingStyle.DANGER, "requieren reposición");
 
+    /** Builds the inventory screen. */
     public InventarioView(Usuario usuario) {
-        super(new BorderLayout(8, 8));
+        super(new BorderLayout(0, SwingStyle.GAP));
         this.usuario = usuario;
-        add(SwingStyle.title("Inventario actual y movimientos"), BorderLayout.NORTH);
-        add(new JScrollPane(table), BorderLayout.CENTER);
-        add(buildMovementForm(), BorderLayout.SOUTH);
+        add(SwingStyle.pageHeader("Inventario",
+                "Existencias, movimientos y alertas de stock."),
+                BorderLayout.NORTH);
+
+        JPanel body = new JPanel(new BorderLayout(0, SwingStyle.GAP));
+        body.setOpaque(false);
+        body.add(kpiRow(), BorderLayout.NORTH);
+        body.add(productsCard(), BorderLayout.CENTER);
+        if (usuario.getRole() != Role.AUDITOR) {
+            // SOUTH keeps the natural height of the movement card.
+            body.add(movementCard(), BorderLayout.SOUTH);
+        }
+        add(body, BorderLayout.CENTER);
+
+        SwingStyle.placeholder(quantity, "Cantidad");
+        SwingStyle.placeholder(reason, "Motivo del movimiento");
         cargar();
         SwingStyle.apply(this);
     }
 
-    private JPanel buildMovementForm() {
-        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEADING));
+    private JPanel kpiRow() {
+        JPanel row = new JPanel(new GridLayout(1, 3, SwingStyle.GAP, 0));
+        row.setOpaque(false);
+        row.add(totalTile);
+        row.add(lowStockTile);
+        row.add(alertsTile);
+        return row;
+    }
+
+    private Card productsCard() {
+        Card card = new Card();
+        // Title on its own line and the action row below it: with six actions
+        // the combined header would wrap and steal vertical space from the table.
+        JPanel head = new JPanel(new BorderLayout(0, 10));
+        head.setOpaque(false);
+        head.add(SwingStyle.sectionTitle("Existencias"), BorderLayout.NORTH);
+
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 0));
+        actions.setOpaque(false);
         if (usuario.getRole() == Role.ADMINISTRADOR) {
-            JButton newProduct = new JButton("Nuevo producto");
+            JButton newProduct = SwingStyle.primaryButton("Nuevo producto");
             newProduct.addActionListener(event -> crearProducto());
-            panel.add(newProduct);
-            JButton newCategory = new JButton("Nueva categoría");
+            actions.add(newProduct);
+            JButton newCategory = SwingStyle.secondaryButton("Nueva categoría");
             newCategory.addActionListener(event -> crearCategoria());
-            panel.add(newCategory);
-            JButton editProduct = new JButton("Editar producto");
+            actions.add(newCategory);
+            JButton editProduct = SwingStyle.secondaryButton("Editar");
             editProduct.addActionListener(event -> editarProducto());
-            panel.add(editProduct);
-            JButton toggleProduct = new JButton("Activar / dar de baja");
+            actions.add(editProduct);
+            JButton toggleProduct = SwingStyle.secondaryButton("Activar / baja");
             toggleProduct.addActionListener(event -> cambiarEstadoProducto());
-            panel.add(toggleProduct);
+            actions.add(toggleProduct);
         }
-        panel.add(new JLabel("Producto"));
-        panel.add(productChoice);
-        JComboBox<String> type = new JComboBox<>(new String[]{"ENTRADA", "SALIDA"});
-        panel.add(type);
-        JTextField quantity = new JTextField(5);
-        panel.add(new JLabel("Cantidad"));
-        panel.add(quantity);
-        JTextField reason = new JTextField(14);
-        panel.add(new JLabel("Motivo"));
-        panel.add(reason);
-        JButton history = new JButton("Historial del producto");
-        history.addActionListener(event -> mostrarMovimientos());
-        panel.add(history);
-        JButton alerts = new JButton("Alertas de stock");
+        JButton alerts = SwingStyle.secondaryButton("Ver alertas");
         alerts.addActionListener(event -> mostrarAlertas());
-        panel.add(alerts);
-        JButton refresh = new JButton("Actualizar");
+        actions.add(alerts);
+        JButton refresh = SwingStyle.secondaryButton("Actualizar");
         refresh.addActionListener(event -> cargar());
-        panel.add(refresh);
-        if (usuario.getRole() != Role.AUDITOR) {
-            JButton submit = new JButton("Registrar movimiento");
-            submit.addActionListener(event -> {
-                try {
-                    int stock = controller.registrarMovimiento(
-                            usuario,
-                            selectedProductId(),
-                            (String) type.getSelectedItem(),
-                            Integer.parseInt(quantity.getText().trim()),
-                            reason.getText());
-                    JOptionPane.showMessageDialog(this,
-                            "Movimiento registrado. Nuevo stock: " + stock);
-                    cargar();
-                } catch (NumberFormatException exception) {
-                    JOptionPane.showMessageDialog(this,
-                            "Seleccione un producto y escriba una cantidad entera.",
-                            "Validación", JOptionPane.WARNING_MESSAGE);
-                } catch (IllegalArgumentException | SecurityException exception) {
-                    JOptionPane.showMessageDialog(this, exception.getMessage(),
-                            "Validación", JOptionPane.WARNING_MESSAGE);
-                } catch (SQLException exception) {
-                    mostrarErrorConexion();
-                }
-            });
-            panel.add(submit);
+        actions.add(refresh);
+        head.add(actions, BorderLayout.CENTER);
+
+        card.add(head, BorderLayout.NORTH);
+        card.add(SwingStyle.scroll(table), BorderLayout.CENTER);
+        table.getColumnModel().getColumn(7).setCellRenderer(SwingStyle.statusRenderer());
+        table.getColumnModel().getColumn(4).setCellRenderer(new StockRenderer());
+        // Give the descriptive columns room: names and categories are the
+        // primary information, identifiers can stay narrow.
+        int[] widths = {40, 92, 190, 150, 60, 66, 92, 100};
+        for (int i = 0; i < widths.length; i++) {
+            table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
         }
-        return panel;
+        return card;
+    }
+
+    private Card movementCard() {
+        Card card = new Card();
+        card.setBorder(BorderFactory.createEmptyBorder(14, 20, 14, 20));
+
+        // Two compact rows laid out with GridBagLayout: the field row uses the
+        // full width and the actions sit on their own line, so nothing wraps
+        // into a clipped second row.
+        JPanel content = new JPanel(new GridBagLayout());
+        content.setOpaque(false);
+        GridBagConstraints c = new GridBagConstraints();
+        c.gridy = 0;
+        c.anchor = GridBagConstraints.WEST;
+        c.insets = new Insets(0, 0, 8, 8);
+
+        c.gridx = 0;
+        content.add(SwingStyle.sectionTitle("Registrar movimiento"), c);
+        c.gridx = 1;
+        c.gridwidth = 7;
+        c.insets = new Insets(0, 0, 8, 8);
+        content.add(SwingStyle.caption(
+                "Las salidas validan el stock disponible."), c);
+
+        c.gridy = 1;
+        c.gridwidth = 1;
+        c.insets = new Insets(0, 0, 10, 8);
+        c.gridx = 0;
+        content.add(new JLabel("Producto"), c);
+        c.gridx = 1;
+        productChoice.setPreferredSize(new java.awt.Dimension(230, 34));
+        content.add(productChoice, c);
+        c.gridx = 2;
+        content.add(type, c);
+        c.gridx = 3;
+        content.add(new JLabel("Cantidad"), c);
+        c.gridx = 4;
+        quantity.setPreferredSize(new java.awt.Dimension(70, 34));
+        content.add(quantity, c);
+        c.gridx = 5;
+        content.add(new JLabel("Motivo"), c);
+        c.gridx = 6;
+        reason.setPreferredSize(new java.awt.Dimension(170, 34));
+        content.add(reason, c);
+
+        // Actions get their own row so they are never pushed outside the card.
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 0));
+        actions.setOpaque(false);
+        JButton submit = SwingStyle.primaryButton("Registrar");
+        submit.addActionListener(event -> registrarMovimiento());
+        actions.add(submit);
+        JButton history = SwingStyle.secondaryButton("Historial");
+        history.addActionListener(event -> mostrarMovimientos());
+        actions.add(history);
+        c.gridy = 2;
+        c.gridx = 0;
+        c.gridwidth = 8;
+        c.weightx = 1;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        c.insets = new Insets(0, 0, 0, 0);
+        content.add(actions, c);
+
+        card.add(content, BorderLayout.CENTER);
+        return card;
+    }
+
+    private void registrarMovimiento() {
+        try {
+            int stock = controller.registrarMovimiento(
+                    usuario,
+                    selectedProductId(),
+                    (String) type.getSelectedItem(),
+                    Integer.parseInt(quantity.getText().trim()),
+                    reason.getText());
+            JOptionPane.showMessageDialog(this,
+                    "Movimiento registrado. Nuevo stock: " + stock);
+            cargar();
+        } catch (NumberFormatException exception) {
+            JOptionPane.showMessageDialog(this,
+                    "Seleccione un producto y escriba una cantidad entera.",
+                    "Validación", JOptionPane.WARNING_MESSAGE);
+        } catch (IllegalArgumentException | SecurityException exception) {
+            JOptionPane.showMessageDialog(this, exception.getMessage(),
+                    "Validación", JOptionPane.WARNING_MESSAGE);
+        } catch (SQLException exception) {
+            mostrarErrorConexion();
+        }
     }
 
     private void crearProducto() {
@@ -122,18 +237,17 @@ public class InventarioView extends JPanel {
         JTextField minimum = new JTextField();
         JTextField price = new JTextField();
         JTextField description = new JTextField();
-        JPanel form = new JPanel(new GridLayout(0, 2, 6, 6));
-        form.add(new JLabel("Categoría"));
-        form.add(category);
-        addField(form, "Código", code);
-        addField(form, "Nombre", name);
-        addField(form, "Unidad", unit);
-        addField(form, "Stock mínimo", minimum);
-        addField(form, "Precio unitario", price);
-        addField(form, "Descripción", description);
+        JPanel form = SwingStyle.form();
+        int row = 0;
+        row = SwingStyle.addField(form, row, "Categoría", category);
+        row = SwingStyle.addField(form, row, "Código", code);
+        row = SwingStyle.addField(form, row, "Nombre", name);
+        row = SwingStyle.addField(form, row, "Unidad", unit);
+        row = SwingStyle.addField(form, row, "Stock mínimo", minimum);
+        row = SwingStyle.addField(form, row, "Precio unitario", price);
+        SwingStyle.addField(form, row, "Descripción", description);
         if (JOptionPane.showConfirmDialog(this, form,
-                "Nuevo producto", JOptionPane.OK_CANCEL_OPTION)
-                != JOptionPane.OK_OPTION) {
+                "Nuevo producto", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
             return;
         }
         try {
@@ -174,18 +288,17 @@ public class InventarioView extends JPanel {
         JTextField price = new JTextField(product.precio().toPlainString());
         JTextField description = new JTextField(
                 product.descripcion() == null ? "" : product.descripcion());
-        JPanel form = new JPanel(new GridLayout(0, 2, 6, 6));
-        form.add(new JLabel("Categoría"));
-        form.add(category);
-        addField(form, "Código", code);
-        addField(form, "Nombre", name);
-        addField(form, "Unidad", unit);
-        addField(form, "Stock mínimo", minimum);
-        addField(form, "Precio unitario", price);
-        addField(form, "Descripción", description);
+        JPanel form = SwingStyle.form();
+        int row = 0;
+        row = SwingStyle.addField(form, row, "Categoría", category);
+        row = SwingStyle.addField(form, row, "Código", code);
+        row = SwingStyle.addField(form, row, "Nombre", name);
+        row = SwingStyle.addField(form, row, "Unidad", unit);
+        row = SwingStyle.addField(form, row, "Stock mínimo", minimum);
+        row = SwingStyle.addField(form, row, "Precio unitario", price);
+        SwingStyle.addField(form, row, "Descripción", description);
         if (JOptionPane.showConfirmDialog(this, form,
-                "Editar producto", JOptionPane.OK_CANCEL_OPTION)
-                != JOptionPane.OK_OPTION) {
+                "Editar producto", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
             return;
         }
         try {
@@ -216,8 +329,7 @@ public class InventarioView extends JPanel {
         String next = "ACTIVO".equals(product.estado()) ? "INACTIVO" : "ACTIVO";
         if (JOptionPane.showConfirmDialog(this,
                 "Cambiar el estado del producto a " + next + "?",
-                "Confirmar", JOptionPane.YES_NO_OPTION)
-                != JOptionPane.YES_OPTION) {
+                "Confirmar", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
             return;
         }
         try {
@@ -264,12 +376,11 @@ public class InventarioView extends JPanel {
     private void crearCategoria() {
         JTextField name = new JTextField();
         JTextField description = new JTextField();
-        JPanel form = new JPanel(new GridLayout(0, 2, 6, 6));
-        addField(form, "Nombre", name);
-        addField(form, "Descripción", description);
+        JPanel form = SwingStyle.form();
+        int row = SwingStyle.addField(form, 0, "Nombre", name);
+        SwingStyle.addField(form, row, "Descripción", description);
         if (JOptionPane.showConfirmDialog(this, form,
-                "Nueva categoría", JOptionPane.OK_CANCEL_OPTION)
-                != JOptionPane.OK_OPTION) {
+                "Nueva categoría", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
             return;
         }
         try {
@@ -278,11 +389,6 @@ public class InventarioView extends JPanel {
             JOptionPane.showMessageDialog(this, exception.getMessage(),
                     "Categoría", JOptionPane.WARNING_MESSAGE);
         }
-    }
-
-    private void addField(JPanel form, String label, JTextField input) {
-        form.add(new JLabel(label));
-        form.add(input);
     }
 
     private int selectedProductId() {
@@ -297,9 +403,9 @@ public class InventarioView extends JPanel {
         try {
             int productId = selectedProductId();
             List<Object[]> rows = controller.movimientos(usuario, productId);
-            mostrarTabla("Movimientos del producto", new String[]{
-                "Fecha/hora", "Código", "Producto", "Tipo", "Cantidad",
-                "Usuario", "Motivo"
+            mostrarTabla("Movimientos del producto", new String[] {
+                    "Fecha/hora", "Código", "Producto", "Tipo", "Cantidad",
+                    "Usuario", "Motivo"
             }, rows);
         } catch (SQLException | IllegalArgumentException | SecurityException exception) {
             JOptionPane.showMessageDialog(this, exception.getMessage(),
@@ -310,9 +416,9 @@ public class InventarioView extends JPanel {
     private void mostrarAlertas() {
         try {
             List<Object[]> rows = controller.alertasActivas(usuario);
-            mostrarTabla("Alertas activas de stock", new String[]{
-                "Código", "Producto", "Stock registrado", "Stock mínimo",
-                "Fecha de generación"
+            mostrarTabla("Alertas activas de stock", new String[] {
+                    "Código", "Producto", "Stock registrado", "Stock mínimo",
+                    "Fecha de generación"
             }, rows);
         } catch (SQLException | SecurityException exception) {
             JOptionPane.showMessageDialog(this, exception.getMessage(),
@@ -331,8 +437,74 @@ public class InventarioView extends JPanel {
             model.addRow(row);
         }
         JTable results = new JTable(model);
-        JOptionPane.showMessageDialog(this, new JScrollPane(results),
-                title, JOptionPane.INFORMATION_MESSAGE);
+        results.setAutoCreateRowSorter(true);
+        JScrollPane pane = new JScrollPane(results);
+        pane.setPreferredSize(new java.awt.Dimension(720, 320));
+        JPanel container = new JPanel(new BorderLayout(0, 8));
+        container.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        container.add(SwingStyle.caption(rows.size() + " registro(s)"), BorderLayout.NORTH);
+        container.add(pane, BorderLayout.CENTER);
+        SwingStyle.apply(container);
+        JOptionPane.showMessageDialog(this, container, title,
+                JOptionPane.PLAIN_MESSAGE);
+    }
+
+    private void cargar() {
+        try {
+            tableModel.setRowCount(0);
+            productChoice.removeAllItems();
+            productsById.clear();
+            int active = 0;
+            int low = 0;
+            for (Producto product : controller.productos(usuario)) {
+                productsById.put(product.id(), product);
+                tableModel.addRow(new Object[] {
+                        product.id(), product.codigo(), product.nombre(), product.categoria(),
+                        product.stockActual(), product.stockMinimo(), product.precio(), product.estado()
+                });
+                if ("ACTIVO".equals(product.estado())) {
+                    active++;
+                    if (product.stockActual() <= product.stockMinimo()) {
+                        low++;
+                    }
+                    productChoice.addItem(new ProductChoice(product.id(),
+                            product.codigo() + " - " + product.nombre()));
+                }
+            }
+            totalTile.setValue(Integer.toString(active));
+            lowStockTile.setValue(Integer.toString(low));
+            lowStockTile.setHint(low == 0 ? "sin alertas de stock" : "productos por reponer");
+            alertsTile.setValue(Integer.toString(low));
+        } catch (SQLException | SecurityException exception) {
+            mostrarErrorConexion();
+        }
+    }
+
+    private void mostrarErrorConexion() {
+        JOptionPane.showMessageDialog(this,
+                "No fue posible consultar MySQL. Revise la conexión e intente nuevamente.",
+                "Error de conexión", JOptionPane.ERROR_MESSAGE);
+    }
+
+    /** Colors the stock cell red when it is at or below the minimum. */
+    private static final class StockRenderer extends DefaultTableCellRenderer {
+        @Override
+        public java.awt.Component getTableCellRendererComponent(JTable table,
+                Object value, boolean selected, boolean focused, int row, int column) {
+            java.awt.Component component = super.getTableCellRendererComponent(
+                    table, value, selected, focused, row, column);
+            Object minimum = table.getModel().getValueAt(
+                    table.convertRowIndexToModel(row), 5);
+            int stock = value instanceof Number number ? number.intValue() : 0;
+            int min = minimum instanceof Number number ? number.intValue() : 0;
+            if (!selected) {
+                boolean low = stock <= min;
+                component.setForeground(low ? SwingStyle.DANGER : SwingStyle.TEXT);
+                setFont(low ? SwingStyle.SMALL_BOLD : SwingStyle.BODY);
+            }
+            setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 12));
+            return component;
+        }
     }
 
     private record ProductChoice(int id, String label) {
@@ -347,32 +519,5 @@ public class InventarioView extends JPanel {
         public String toString() {
             return name + " (ID " + id + ")";
         }
-    }
-
-    private void cargar() {
-        try {
-            tableModel.setRowCount(0);
-            productChoice.removeAllItems();
-            productsById.clear();
-            for (Producto product : controller.productos(usuario)) {
-                productsById.put(product.id(), product);
-                tableModel.addRow(new Object[]{
-                    product.id(), product.codigo(), product.nombre(), product.categoria(),
-                    product.stockActual(), product.stockMinimo(), product.precio(), product.estado()
-                });
-                if ("ACTIVO".equals(product.estado())) {
-                    productChoice.addItem(new ProductChoice(product.id(),
-                            product.codigo() + " - " + product.nombre()));
-                }
-            }
-        } catch (SQLException | SecurityException exception) {
-            mostrarErrorConexion();
-        }
-    }
-
-    private void mostrarErrorConexion() {
-        JOptionPane.showMessageDialog(this,
-                "No fue posible consultar MySQL. Revise la conexión e intente nuevamente.",
-                "Error de conexión", JOptionPane.ERROR_MESSAGE);
     }
 }

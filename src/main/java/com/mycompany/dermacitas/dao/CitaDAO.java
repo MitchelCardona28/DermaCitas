@@ -791,7 +791,7 @@ public class CitaDAO {
             try (ResultSet result = statement.executeQuery()) {
                 if (!result.next()) {
                     throw new IllegalArgumentException(
-                            "Servicio, especialidad o horario no coinciden");
+                            "Servicio, especialidad u horario no coinciden");
                 }
             }
         }
