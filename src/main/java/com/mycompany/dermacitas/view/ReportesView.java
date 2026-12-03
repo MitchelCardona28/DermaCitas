@@ -197,8 +197,18 @@ public class ReportesView extends JPanel {
 
     private void cargar() {
         try {
-            LocalDate start = LocalDate.parse(from.getText().trim());
-            LocalDate end = LocalDate.parse(to.getText().trim());
+            LocalDate start;
+            LocalDate end;
+            try {
+                start = LocalDate.parse(from.getText().trim());
+                end = LocalDate.parse(to.getText().trim());
+            } catch (java.time.format.DateTimeParseException exception) {
+                // A raw DateTimeParseException message is technical and fills a
+                // wide dialog with parser output; RNF-08 requires a clear
+                // message instead.
+                throw new IllegalArgumentException(
+                        "Las fechas deben tener el formato AAAA-MM-DD.", exception);
+            }
 
             appointments.setRowCount(0);
             List<ReporteCitas> appointmentRows = controller.citas(

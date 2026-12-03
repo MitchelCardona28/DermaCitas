@@ -256,11 +256,27 @@ public class AgendaAdministracionView extends JPanel {
             }
             controller.crearHorario(usuario, selectedDoctor.id(),
                     selectedOffice.id(), selectedDay.id(),
-                    LocalTime.parse(start.getText().trim()),
-                    LocalTime.parse(end.getText().trim()));
+                    parseTime(start.getText()), parseTime(end.getText()));
             cargar();
         } catch (SQLException | IllegalArgumentException | SecurityException exception) {
             showError(exception);
+        }
+    }
+
+    /**
+     * Parses an {@code HH:mm} time, translating the technical parser error into
+     * a user-facing message (RNF-08).
+     *
+     * @param text time text entered by the administrator
+     * @return the parsed time
+     * @throws IllegalArgumentException when the text is not a valid {@code HH:mm}
+     */
+    private static LocalTime parseTime(String text) {
+        try {
+            return LocalTime.parse(text == null ? "" : text.trim());
+        } catch (java.time.format.DateTimeParseException exception) {
+            throw new IllegalArgumentException(
+                    "Las horas deben tener el formato HH:mm.", exception);
         }
     }
 

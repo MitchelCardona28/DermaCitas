@@ -542,8 +542,6 @@ public class CitaDAO {
      * @param state     target status declared by RN-06
      * @param idUsuario user performing the change, recorded in the audit log
      * @param checkIn   {@code true} when reception registers the patient arrival
-     * @param idDermatologo when not {@code null}, the appointment must be in
-     *                      this dermatologist agenda
      * @throws SQLException             if the database operation fails
      * @throws IllegalArgumentException if the status is invalid or the
      *                                  transition is not allowed
@@ -594,6 +592,7 @@ public class CitaDAO {
                     ? "UPDATE cita SET estado = ?, hora_llegada = NOW(), "
                             + "fecha_modificacion = NOW() "
                             + "WHERE id_cita = ? AND estado = 'PROGRAMADA'"
+                            + " AND fecha = CURRENT_DATE"
                     : "UPDATE cita SET estado = ?, fecha_modificacion = NOW() "
                             + "WHERE id_cita = ? AND estado IN (" + previousStatesFor(state)
                             + ")";

@@ -1,8 +1,6 @@
 -- Datos de prueba DermaCitas. Ejecutar después de sql/schema.sql.
--- Los hashes bcrypt son marcadores de ejemplo, no credenciales conocidas.
--- Aunque la aplicación verifica hashes bcrypt $2a$, estos valores no garantizan
--- una contraseña de prueba utilizable; reemplazarlos por hashes reales antes
--- de probar inicio de sesión y nunca usar estas cuentas en producción.
+-- Todas las cuentas usan la contraseña de demostración `Derma2026`, almacenada
+-- como hash BCrypt con sal (RNF-01). No usar estas cuentas en producción.
 USE dermacitas;
 START TRANSACTION;
 
@@ -35,14 +33,12 @@ INSERT INTO persona
 
 INSERT INTO usuario
 (id_usuario, id_persona, id_rol, nombre_usuario, contrasena_hash, estado) VALUES
-(1, 1, 1, 'admin_demo', '$2a$12$2bjWET.ardRbvGTYtDq86et4TxihdjkAsh2ltQzqKObMd55v5D0ee', 'ACTIVO'),
-(2, 2, 2, 'recepcion_demo', '$2a$12$2bjWET.ardRbvGTYtDq86et4TxihdjkAsh2ltQzqKObMd55v5D0ee', 'ACTIVO'),
-(3, 3, 3, 'dermatologo_uno', '$2a$12$2bjWET.ardRbvGTYtDq86et4TxihdjkAsh2ltQzqKObMd55v5D0ee', 'ACTIVO'),
-(4, 4, 3, 'dermatologo_dos', '$2a$12$2bjWET.ardRbvGTYtDq86et4TxihdjkAsh2ltQzqKObMd55v5D0ee', 'ACTIVO'),
-(5, 5, 4, 'paciente_demo', '$2a$12$2bjWET.ardRbvGTYtDq86et4TxihdjkAsh2ltQzqKObMd55v5D0ee', 'ACTIVO'),
-(6, 6, 5, 'auditor_demo', '$2a$12$2bjWET.ardRbvGTYtDq86et4TxihdjkAsh2ltQzqKObMd55v5D0ee', 'ACTIVO');
-
-UPDATE usuario u SET contrasena_hash = '$2a$12$2bjWET.ardRbvGTYtDq86et4TxihdjkAsh2ltQzqKObMd55v5D0ee' WHERE u.id_persona = 6;
+(1, 1, 1, 'admin_demo', '$2a$12$nbTx8UpllFDg6oZwGMl0MeyD8y5GECXUSG.p8p8GxflceOnPyP8sW', 'ACTIVO'),
+(2, 2, 2, 'recepcion_demo', '$2a$12$nbTx8UpllFDg6oZwGMl0MeyD8y5GECXUSG.p8p8GxflceOnPyP8sW', 'ACTIVO'),
+(3, 3, 3, 'dermatologo_uno', '$2a$12$nbTx8UpllFDg6oZwGMl0MeyD8y5GECXUSG.p8p8GxflceOnPyP8sW', 'ACTIVO'),
+(4, 4, 3, 'dermatologo_dos', '$2a$12$nbTx8UpllFDg6oZwGMl0MeyD8y5GECXUSG.p8p8GxflceOnPyP8sW', 'ACTIVO'),
+(5, 5, 4, 'paciente_demo', '$2a$12$nbTx8UpllFDg6oZwGMl0MeyD8y5GECXUSG.p8p8GxflceOnPyP8sW', 'ACTIVO'),
+(6, 6, 5, 'auditor_demo', '$2a$12$nbTx8UpllFDg6oZwGMl0MeyD8y5GECXUSG.p8p8GxflceOnPyP8sW', 'ACTIVO');
 
 INSERT INTO paciente (id_paciente, id_persona, fecha_registro, estado) VALUES
 (1, 5, '2026-10-01', 'ACTIVO'),

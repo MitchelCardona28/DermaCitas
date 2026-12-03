@@ -205,12 +205,15 @@ class TransactionAtomicityTest {
     }
 
     private int insertProbeAppointment(int actorId) throws SQLException {
+        // CU-15 precondition: the reception check-in only applies to the current
+        // day, so the probe appointment must be dated today for the status
+        // transition to be exercised.
         String sql = """
                 INSERT INTO cita
                 (id_paciente, id_dermatologo, id_servicio, id_consultorio,
                  id_usuario_registra, fecha, hora_inicio, estado)
                 SELECT c.id_paciente, c.id_dermatologo, c.id_servicio,
-                       c.id_consultorio, ?, DATE_ADD(CURDATE(), INTERVAL 400 DAY),
+                       c.id_consultorio, ?, CURDATE(),
                        c.hora_inicio, 'PROGRAMADA'
                 FROM cita c
                 JOIN dermatologo d ON d.id_dermatologo = c.id_dermatologo

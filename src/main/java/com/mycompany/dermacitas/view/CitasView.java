@@ -131,13 +131,19 @@ public class CitasView extends JPanel {
         Card card = new Card();
         JPanel head = new JPanel(new BorderLayout(12, 0));
         head.setOpaque(false);
-        head.add(SwingStyle.sectionTitle("Agenda"), BorderLayout.WEST);
+        head.add(SwingStyle.sectionTitle(usuario.getRole() == Role.PACIENTE
+                ? "Historial y próximas citas" : "Agenda"), BorderLayout.WEST);
 
         JPanel filters = new JPanel(new FlowLayout(FlowLayout.TRAILING, 8, 0));
         filters.setOpaque(false);
-        filters.add(new JLabel("Fecha"));
-        dateField.setPreferredSize(new Dimension(130, 34));
-        filters.add(dateField);
+        // The patient asks for the complete own history (CU-13), not for one
+        // day: a date filter that is silently ignored would mislead the user
+        // (RNF-08), so it is only shown to the roles that really filter.
+        if (usuario.getRole() != Role.PACIENTE) {
+            filters.add(new JLabel("Fecha"));
+            dateField.setPreferredSize(new Dimension(130, 34));
+            filters.add(dateField);
+        }
         JButton refresh = SwingStyle.secondaryButton("Consultar");
         refresh.addActionListener(event -> cargar());
         filters.add(refresh);
@@ -145,8 +151,6 @@ public class CitasView extends JPanel {
 
         card.add(head, BorderLayout.NORTH);
         card.add(SwingStyle.scroll(table), BorderLayout.CENTER);
-        // Status pills need room for the longest state (NO_ASISTIDA); the
-        // identifier columns need enough width for their header captions.
         // Status pills need room for the longest state (NO_ASISTIDA); the rest
         // of the columns stay compact so the agenda fits without truncation.
         int[] widths = {40, 52, 74, 52, 52, 96, 56, 118};

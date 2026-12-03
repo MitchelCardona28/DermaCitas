@@ -178,15 +178,45 @@ public class UsuarioDAO {
                 if (!result.next()) {
                     return null;
                 }
-                Role role = Role.valueOf(result.getString("nombre").toUpperCase()
-                        .replace("Ó", "O"));
                 return new Usuario(
                         result.getInt("id_usuario"),
                         result.getInt("id_persona"),
-                        role,
+                        mapRole(result.getString("nombre")),
                         result.getString("nombre_usuario"),
                         result.getString("estado"));
             }
+        }
+    }
+
+    /**
+     * Maps the {@code rol.nombre} label of the database to the {@link Role}
+     * enum.
+     *
+     * <p>
+     * The catalog stores Spanish labels with accents ("Dermatólogo"), while the
+     * enum constants are unaccented. The conversion strips accents explicitly
+     * instead of only replacing the {@code Ó} of one label, so an unknown or
+     * mis-typed role fails with a clear message instead of a raw
+     * {@link IllegalArgumentException} from {@link Role#valueOf(String)}.
+     * </p>
+     *
+     * @param roleName label read from {@code rol.nombre}
+     * @return the matching role
+     * @throws SQLException if the label does not correspond to a known role
+     */
+    private static Role mapRole(String roleName) throws SQLException {
+        if (roleName == null) {
+            throw new SQLException("La cuenta tiene un rol nulo");
+        }
+        String normalized = java.text.Normalizer
+                .normalize(roleName.trim(), java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "")
+                .toUpperCase(java.util.Locale.ROOT)
+                .replace(' ', '_');
+        try {
+            return Role.valueOf(normalized);
+        } catch (IllegalArgumentException exception) {
+            throw new SQLException("Rol desconocido en la cuenta: " + roleName, exception);
         }
     }
 
@@ -231,32 +261,32 @@ public class UsuarioDAO {
 
     private int insertPersona(Connection connection, Persona persona)
             throws SQLException {
-            String sql = """
-                    INSERT INTO persona
-                    (tipo_documento, numero_documento, nombres, apellidos,
-                     fecha_nacimiento, telefono, correo, direccion)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                    """;
-            try (PreparedStatement statement = connection.prepareStatement(
-                    sql, PreparedStatement.RETURN_GENERATED_KEYS)) {
-                statement.setString(1, persona.tipoDocumento());
-                statement.setString(2, persona.numeroDocumento());
-                statement.setString(3, persona.nombres());
-                statement.setString(4, persona.apellidos());
-                if (persona.fechaNacimiento() == null) {
-                    statement.setNull(5, java.sql.Types.DATE);
-                } else {
-                    statement.setDate(5, Date.valueOf(persona.fechaNacimiento()));
+        String sql = """
+                INSERT INTO persona
+                (tipo_documento, numero_documento, nombres, apellidos,
+                 fecha_nacimiento, telefono, correo, direccion)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(
+                sql, PreparedStatement.RETURN_GENERATED_KEYS)) {
+            statement.setString(1, persona.tipoDocumento());
+            statement.setString(2, persona.numeroDocumento());
+            statement.setString(3, persona.nombres());
+            statement.setString(4, persona.apellidos());
+            if (persona.fechaNacimiento() == null) {
+                statement.setNull(5, java.sql.Types.DATE);
+            } else {
+                statement.setDate(5, Date.valueOf(persona.fechaNacimiento()));
+            }
+            statement.setString(6, persona.telefono());
+            statement.setString(7, persona.correo());
+            statement.setString(8, persona.direccion());
+            statement.executeUpdate();
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                if (!keys.next()) {
+                    throw new SQLException("No se generó la persona");
                 }
-                statement.setString(6, persona.telefono());
-                statement.setString(7, persona.correo());
-                statement.setString(8, persona.direccion());
-                statement.executeUpdate();
-                try (ResultSet keys = statement.getGeneratedKeys()) {
-                    if (!keys.next()) {
-                        throw new SQLException("No se generó la persona");
-                    }
-                    return keys.getInt(1);
+                return keys.getInt(1);
             }
         }
     }

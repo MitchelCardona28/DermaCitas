@@ -121,11 +121,11 @@ public class PacienteView extends JPanel {
                 }
                 type.setSelectedItem(person.tipoDocumento());
                 number.setText(person.numeroDocumento());
-                names.setText(person.nombres());
-                surnames.setText(person.apellidos());
-                phone.setText(person.telefono());
-                email.setText(person.correo());
-                address.setText(person.direccion());
+                names.setText(orEmpty(person.nombres()));
+                surnames.setText(orEmpty(person.apellidos()));
+                phone.setText(orEmpty(person.telefono()));
+                email.setText(orEmpty(person.correo()));
+                address.setText(orEmpty(person.direccion()));
                 number.setEditable(usuario.getRole() != Role.PACIENTE);
                 names.setEditable(false);
                 surnames.setEditable(false);
@@ -236,5 +236,21 @@ public class PacienteView extends JPanel {
 
     private void show(String message, int type) {
         JOptionPane.showMessageDialog(this, message, "DermaCitas", type);
+    }
+
+    /**
+     * Returns {@code value} or an empty string when it is {@code null}.
+     *
+     * <p>
+     * {@code telefono}, {@code correo} and {@code direccion} are nullable in
+     * {@code persona}; {@link JTextField#setText(String)} rejects {@code null},
+     * so loading a patient without contact data must not throw.
+     * </p>
+     *
+     * @param value nullable text from the record
+     * @return the text or {@code ""}
+     */
+    private static String orEmpty(String value) {
+        return value == null ? "" : value;
     }
 }

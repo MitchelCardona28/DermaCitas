@@ -96,12 +96,8 @@ public class BitacoraView extends JPanel {
             Integer filterUser = userId.getText().isBlank()
                     ? null
                     : Integer.valueOf(userId.getText().trim());
-            LocalDate start = from.getText().isBlank()
-                    ? null
-                    : LocalDate.parse(from.getText().trim());
-            LocalDate end = to.getText().isBlank()
-                    ? null
-                    : LocalDate.parse(to.getText().trim());
+            LocalDate start = parseOptionalDate(from.getText());
+            LocalDate end = parseOptionalDate(to.getText());
             List<RegistroBitacora> entries = controller.consultar(
                     usuario, filterUser, start, end);
             tableModel.setRowCount(0);
@@ -119,6 +115,25 @@ public class BitacoraView extends JPanel {
             JOptionPane.showMessageDialog(this,
                     "No fue posible consultar la bitácora.",
                     "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    /**
+     * Parses an optional {@code AAAA-MM-DD} filter, translating the technical
+     * parser error into a user-facing message (RNF-08).
+     *
+     * @param text filter text; blank means no filter
+     * @return the date or {@code null} when the field is blank
+     */
+    private static LocalDate parseOptionalDate(String text) {
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(text.trim());
+        } catch (java.time.format.DateTimeParseException exception) {
+            throw new IllegalArgumentException(
+                    "Las fechas deben tener el formato AAAA-MM-DD.", exception);
         }
     }
 }

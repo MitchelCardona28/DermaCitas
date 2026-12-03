@@ -148,10 +148,18 @@ public class RecepcionView extends JPanel {
     }
 
     private void buscar() {
+        String number = documentNumber.getText().trim();
+        if (number.isEmpty()) {
+            // RNF-08: validate before querying instead of sending an empty
+            // document to the controller.
+            JOptionPane.showMessageDialog(this, "Ingrese el número de documento.",
+                    "Validación", JOptionPane.WARNING_MESSAGE);
+            documentNumber.requestFocusInWindow();
+            return;
+        }
         try {
             Persona persona = pacienteController.consultar(
-                    usuario, (String) documentType.getSelectedItem(),
-                    documentNumber.getText().trim());
+                    usuario, (String) documentType.getSelectedItem(), number);
             if (persona == null) {
                 patientLabel.setText("Paciente no encontrado.");
                 patientDetail.setText(" ");
@@ -172,7 +180,14 @@ public class RecepcionView extends JPanel {
                         cita.horaInicio(), cita.estado()
                 });
             }
-        } catch (SQLException | IllegalArgumentException | SecurityException exception) {
+        } catch (SQLException exception) {
+            // RNF-09: a connection failure is reported as such, without
+            // closing the window and without leaking the raw SQL message.
+            JOptionPane.showMessageDialog(this,
+                    "No fue posible consultar al paciente. Verifique la conexión "
+                            + "con la base de datos e intente de nuevo.",
+                    "Error de conexión", JOptionPane.ERROR_MESSAGE);
+        } catch (IllegalArgumentException | SecurityException exception) {
             JOptionPane.showMessageDialog(this, exception.getMessage(),
                     "Búsqueda", JOptionPane.WARNING_MESSAGE);
         }
