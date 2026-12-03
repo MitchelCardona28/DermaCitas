@@ -131,10 +131,10 @@ public class CitaController {
                 throw new SecurityException(
                         "Dermatólogo solo puede registrar Atendida o No Atendida");
             }
-            if (!citaDAO.belongsToDermatologist(idCita, dermatologoId(actor))) {
-                throw new SecurityException(
-                        "El dermatólogo solo puede actualizar su propia agenda");
-            }
+            // Ownership is verified again inside the transaction (RN-11, RNF-05)
+            citaDAO.registrarAtencion(idCita, estado, dermatologoId(actor),
+                    actor.getId());
+            return;
         } else {
             throw new SecurityException("Operación no permitida para el rol "
                     + actor.getRole());
@@ -166,7 +166,9 @@ public class CitaController {
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, idPaciente);
             statement.setInt(2, actor.getIdPersona());
-            return statement.executeQuery().next();
+            try (java.sql.ResultSet result = statement.executeQuery()) {
+                return result.next();
+            }
         }
     }
 

@@ -2,24 +2,28 @@ package com.mycompany.dermacitas.view;
 
 import com.mycompany.dermacitas.controller.CatalogoController;
 import com.mycompany.dermacitas.model.Usuario;
+import com.mycompany.dermacitas.view.components.Card;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
-import java.awt.GridLayout;
 import java.math.BigDecimal;
 import java.sql.SQLException;
-import java.util.List;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
-import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
 
-/** Specialty and service catalog screen for CU-06. */
+/**
+ * Specialty and service catalog screen for CU-06.
+ *
+ * <p>
+ * Tabbed navigation (Especialidades / Servicios) where each tab is a card
+ * with a pill-rendered state column and a consistent action row.
+ * </p>
+ */
 public class CatalogosView extends JPanel {
     private final Usuario usuario;
     private final CatalogoController controller = new CatalogoController();
@@ -31,67 +35,101 @@ public class CatalogosView extends JPanel {
     private final JTable specialtyTable = new JTable(specialtyModel);
     private final JTable serviceTable = new JTable(serviceModel);
 
+    /** Builds the catalogs screen. */
     public CatalogosView(Usuario usuario) {
-        super(new BorderLayout());
+        super(new BorderLayout(0, SwingStyle.GAP));
         this.usuario = usuario;
+        add(SwingStyle.pageHeader("Catálogos",
+                "Gestione especialidades y servicios de la clínica"),
+                BorderLayout.NORTH);
+
         JTabbedPane tabs = new JTabbedPane();
-        tabs.addTab("Especialidades", specialtyPanel());
-        tabs.addTab("Servicios", servicePanel());
+        tabs.addTab("Especialidades", SwingStyle.tabContent(specialtyPanel()));
+        tabs.addTab("Servicios", SwingStyle.tabContent(servicePanel()));
         add(tabs, BorderLayout.CENTER);
         cargar();
+        SwingStyle.apply(this);
     }
 
     private JPanel specialtyPanel() {
-        JPanel panel = new JPanel(new BorderLayout(6, 6));
-        panel.add(new JScrollPane(specialtyTable), BorderLayout.CENTER);
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEADING));
-        JButton create = new JButton("Nueva especialidad");
+        Card card = new Card();
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.TRAILING, 8, 0));
+        actions.setOpaque(false);
+        JButton create = SwingStyle.primaryButton("Nueva especialidad");
         create.addActionListener(event -> crearEspecialidad());
-        JButton edit = new JButton("Editar especialidad");
+        JButton edit = SwingStyle.secondaryButton("Editar");
         edit.addActionListener(event -> editarEspecialidad());
-        JButton toggle = new JButton("Activar / dar de baja");
+        JButton toggle = SwingStyle.dangerButton("Activar / baja");
         toggle.addActionListener(event -> cambiarEstadoEspecialidad());
-        JButton refresh = new JButton("Actualizar");
+        JButton refresh = SwingStyle.secondaryButton("Actualizar");
         refresh.addActionListener(event -> cargar());
         actions.add(create);
         actions.add(edit);
         actions.add(toggle);
         actions.add(refresh);
-        panel.add(actions, BorderLayout.SOUTH);
-        return panel;
+
+        card.add(header("Especialidades", actions), BorderLayout.NORTH);
+        card.add(SwingStyle.scroll(specialtyTable), BorderLayout.CENTER);
+        specialtyTable.getColumnModel().getColumn(3)
+                .setCellRenderer(SwingStyle.statusRenderer());
+        setWidths(specialtyTable, 54, 200, 330, 96);
+        return card;
     }
 
     private JPanel servicePanel() {
-        JPanel panel = new JPanel(new BorderLayout(6, 6));
-        panel.add(new JScrollPane(serviceTable), BorderLayout.CENTER);
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEADING));
-        JButton create = new JButton("Nuevo servicio");
+        Card card = new Card();
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.TRAILING, 8, 0));
+        actions.setOpaque(false);
+        JButton create = SwingStyle.primaryButton("Nuevo servicio");
         create.addActionListener(event -> crearServicio());
-        JButton toggle = new JButton("Activar / dar de baja");
-        toggle.addActionListener(event -> cambiarEstado());
-        JButton edit = new JButton("Editar servicio");
+        JButton edit = SwingStyle.secondaryButton("Editar");
         edit.addActionListener(event -> editarServicio());
-        JButton refresh = new JButton("Actualizar");
+        JButton toggle = SwingStyle.dangerButton("Activar / baja");
+        toggle.addActionListener(event -> cambiarEstado());
+        JButton refresh = SwingStyle.secondaryButton("Actualizar");
         refresh.addActionListener(event -> cargar());
         actions.add(create);
-        actions.add(toggle);
         actions.add(edit);
+        actions.add(toggle);
         actions.add(refresh);
-        panel.add(actions, BorderLayout.SOUTH);
-        return panel;
+
+        card.add(header("Servicios", actions), BorderLayout.NORTH);
+        card.add(SwingStyle.scroll(serviceTable), BorderLayout.CENTER);
+        serviceTable.getColumnModel().getColumn(5)
+                .setCellRenderer(SwingStyle.statusRenderer());
+        setWidths(serviceTable, 44, 150, 200, 90, 100, 96, 240);
+        return card;
+    }
+
+    private JPanel header(String title, JPanel actions) {
+        JPanel head = new JPanel(new BorderLayout(12, 0));
+        head.setOpaque(false);
+        head.add(SwingStyle.sectionTitle(title), BorderLayout.WEST);
+        head.add(actions, BorderLayout.EAST);
+        return head;
+    }
+
+    /**
+     * Assigns proportional column widths so descriptive columns (name,
+     * description) keep their text readable instead of the default equal split.
+     */
+    private static void setWidths(JTable table, int... widths) {
+        for (int i = 0; i < widths.length && i < table.getColumnCount(); i++) {
+            table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
+            table.getColumnModel().getColumn(i).setMinWidth(
+                    i == 0 ? 44 : 70);
+        }
     }
 
     private void crearEspecialidad() {
         JTextField name = new JTextField();
         JTextField description = new JTextField();
-        JPanel form = new JPanel(new GridLayout(0, 2, 6, 6));
-        form.add(new JLabel("Nombre"));
-        form.add(name);
-        form.add(new JLabel("Descripción"));
-        form.add(description);
+        SwingStyle.placeholder(name, "Ej. Dermatología clínica");
+        JPanel form = SwingStyle.form();
+        int row = SwingStyle.addField(form, 0, "Nombre", name);
+        SwingStyle.addField(form, row, "Descripción", description);
         if (JOptionPane.showConfirmDialog(this, form,
-                "Crear especialidad", JOptionPane.OK_CANCEL_OPTION)
-                != JOptionPane.OK_OPTION) {
+                "Crear especialidad", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
             return;
         }
         try {
@@ -111,20 +149,18 @@ public class CatalogosView extends JPanel {
         JTextField duration = new JTextField();
         JTextField price = new JTextField();
         JTextField description = new JTextField();
-        JPanel form = new JPanel(new GridLayout(0, 2, 6, 6));
-        form.add(new JLabel("Especialidad"));
-        form.add(specialty);
-        form.add(new JLabel("Nombre"));
-        form.add(name);
-        form.add(new JLabel("Duración (minutos)"));
-        form.add(duration);
-        form.add(new JLabel("Precio"));
-        form.add(price);
-        form.add(new JLabel("Descripción"));
-        form.add(description);
+        SwingStyle.placeholder(name, "Ej. Consulta de seguimiento");
+        SwingStyle.placeholder(duration, "Minutos");
+        SwingStyle.placeholder(price, "Precio en COP");
+        JPanel form = SwingStyle.form();
+        int row = 0;
+        row = SwingStyle.addField(form, row, "Especialidad", specialty);
+        row = SwingStyle.addField(form, row, "Nombre", name);
+        row = SwingStyle.addField(form, row, "Duración (min)", duration);
+        row = SwingStyle.addField(form, row, "Precio", price);
+        SwingStyle.addField(form, row, "Descripción", description);
         if (JOptionPane.showConfirmDialog(this, form,
-                "Crear servicio", JOptionPane.OK_CANCEL_OPTION)
-                != JOptionPane.OK_OPTION) {
+                "Crear servicio", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
             return;
         }
         try {
@@ -155,14 +191,11 @@ public class CatalogosView extends JPanel {
         Object descriptionValue = specialtyModel.getValueAt(row, 2);
         JTextField description = new JTextField(
                 descriptionValue == null ? "" : descriptionValue.toString());
-        JPanel form = new JPanel(new GridLayout(0, 2, 6, 6));
-        form.add(new JLabel("Nombre"));
-        form.add(name);
-        form.add(new JLabel("Descripción"));
-        form.add(description);
+        JPanel form = SwingStyle.form();
+        int field = SwingStyle.addField(form, 0, "Nombre", name);
+        SwingStyle.addField(form, field, "Descripción", description);
         if (JOptionPane.showConfirmDialog(this, form,
-                "Editar especialidad", JOptionPane.OK_CANCEL_OPTION)
-                != JOptionPane.OK_OPTION) {
+                "Editar especialidad", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
             return;
         }
         try {
@@ -213,25 +246,19 @@ public class CatalogosView extends JPanel {
         Object descriptionValue = serviceModel.getValueAt(row, 6);
         JTextField description = new JTextField(
                 descriptionValue == null ? "" : descriptionValue.toString());
-        JPanel form = new JPanel(new GridLayout(0, 2, 6, 6));
-        form.add(new JLabel("Especialidad"));
-        form.add(specialty);
-        form.add(new JLabel("Nombre"));
-        form.add(name);
-        form.add(new JLabel("Duración (minutos)"));
-        form.add(duration);
-        form.add(new JLabel("Precio"));
-        form.add(price);
-        form.add(new JLabel("Descripción"));
-        form.add(description);
+        JPanel form = SwingStyle.form();
+        int field = 0;
+        field = SwingStyle.addField(form, field, "Especialidad", specialty);
+        field = SwingStyle.addField(form, field, "Nombre", name);
+        field = SwingStyle.addField(form, field, "Duración (min)", duration);
+        field = SwingStyle.addField(form, field, "Precio", price);
+        SwingStyle.addField(form, field, "Descripción", description);
         if (JOptionPane.showConfirmDialog(this, form,
-                "Editar servicio", JOptionPane.OK_CANCEL_OPTION)
-                != JOptionPane.OK_OPTION) {
+                "Editar servicio", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
             return;
         }
         try {
-            SpecialtyChoice selectedSpecialty =
-                    (SpecialtyChoice) specialty.getSelectedItem();
+            SpecialtyChoice selectedSpecialty = (SpecialtyChoice) specialty.getSelectedItem();
             if (selectedSpecialty == null) {
                 throw new IllegalArgumentException("Seleccione una especialidad activa");
             }

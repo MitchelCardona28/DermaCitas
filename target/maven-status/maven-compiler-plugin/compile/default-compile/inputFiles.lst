@@ -1,5 +1,6 @@
 /home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/Dermacitas.java
 /home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/config/ConnectionFactory.java
+/home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/config/TransactionManager.java
 /home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/controller/AgendaAdminController.java
 /home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/controller/AutenticacionController.java
 /home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/controller/BitacoraController.java
@@ -38,6 +39,7 @@
 /home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/view/CatalogosView.java
 /home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/view/CitasView.java
 /home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/view/DisponibilidadView.java
+/home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/view/HomePanel.java
 /home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/view/InventarioView.java
 /home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/view/LoginView.java
 /home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/view/MainFrame.java
@@ -46,4 +48,13 @@
 /home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/view/PasswordChangeView.java
 /home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/view/RecepcionView.java
 /home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/view/ReportesView.java
+/home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/view/SwingStyle.java
 /home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/view/UsuarioView.java
+/home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/view/chart/BarChartPanel.java
+/home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/view/chart/ChartPanel.java
+/home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/view/chart/PieChartPanel.java
+/home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/view/components/Badge.java
+/home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/view/components/Card.java
+/home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/view/components/IconPainter.java
+/home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/view/components/KpiTile.java
+/home/mitchel-cardona/NetBeansProjects/dermacitas/src/main/java/com/mycompany/dermacitas/view/components/ScrollableColumn.java

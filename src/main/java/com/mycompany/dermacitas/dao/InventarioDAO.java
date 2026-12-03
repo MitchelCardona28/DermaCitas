@@ -1,6 +1,7 @@
 package com.mycompany.dermacitas.dao;
 
 import com.mycompany.dermacitas.config.ConnectionFactory;
+import com.mycompany.dermacitas.config.TransactionManager;
 import com.mycompany.dermacitas.model.Producto;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -9,7 +10,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Atomic inventory movements for CU-17 and CU-18. */
+/** Atomic inventory movements for CU-17 and CU-18, alert evaluation for CU-19. */
 public class InventarioDAO {
     private final BitacoraDAO bitacoraDAO = new BitacoraDAO();
 
@@ -67,9 +68,8 @@ public class InventarioDAO {
                  stock_actual, stock_minimo, precio_unitario, estado)
                 VALUES (?, ?, ?, ?, ?, 0, ?, ?, 'ACTIVO')
                 """;
-        try (Connection connection = ConnectionFactory.getConnection()) {
-            connection.setAutoCommit(false);
-            try (PreparedStatement statement = connection.prepareStatement(
+        TransactionManager.runAtomically("crear producto", tx -> {
+            try (PreparedStatement statement = tx.prepareStatement(
                     sql, PreparedStatement.RETURN_GENERATED_KEYS)) {
                 statement.setInt(1, categoryId);
                 statement.setString(2, code.trim());
@@ -83,17 +83,12 @@ public class InventarioDAO {
                     if (!keys.next()) {
                         throw new SQLException("No se generó el producto");
                     }
-                    bitacoraDAO.insert(connection, userId, "CREAR",
+                    bitacoraDAO.insert(tx, userId, "CREAR",
                             "producto", keys.getInt(1), "Producto creado");
                 }
-                connection.commit();
-            } catch (SQLException | RuntimeException exception) {
-                connection.rollback();
-                throw exception;
-            } finally {
-                connection.setAutoCommit(true);
             }
-        }
+            return null;
+        });
     }
 
     public void actualizarProducto(int productId, int categoryId, String code,
@@ -106,9 +101,8 @@ public class InventarioDAO {
                     unidad_medida = ?, stock_minimo = ?, precio_unitario = ?
                 WHERE id_producto = ?
                 """;
-        try (Connection connection = ConnectionFactory.getConnection()) {
-            connection.setAutoCommit(false);
-            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+        TransactionManager.runAtomically("actualizar producto", tx -> {
+            try (PreparedStatement statement = tx.prepareStatement(sql)) {
                 statement.setInt(1, categoryId);
                 statement.setString(2, code.trim());
                 statement.setString(3, name.trim());
@@ -120,16 +114,11 @@ public class InventarioDAO {
                 if (statement.executeUpdate() != 1) {
                     throw new IllegalArgumentException("Producto no encontrado");
                 }
-                bitacoraDAO.insert(connection, userId, "MODIFICAR",
+                bitacoraDAO.insert(tx, userId, "MODIFICAR",
                         "producto", productId, "Datos del producto actualizados");
-                connection.commit();
-            } catch (SQLException | RuntimeException exception) {
-                connection.rollback();
-                throw exception;
-            } finally {
-                connection.setAutoCommit(true);
             }
-        }
+            return null;
+        });
     }
 
     public void cambiarEstadoProducto(int productId, String state, int userId)
@@ -137,32 +126,25 @@ public class InventarioDAO {
         if (!"ACTIVO".equals(state) && !"INACTIVO".equals(state)) {
             throw new IllegalArgumentException("Estado de producto inválido");
         }
-        try (Connection connection = ConnectionFactory.getConnection()) {
-            connection.setAutoCommit(false);
-            try (PreparedStatement statement = connection.prepareStatement(
+        TransactionManager.runAtomically("cambiar estado de producto", tx -> {
+            try (PreparedStatement statement = tx.prepareStatement(
                     "UPDATE producto SET estado = ? WHERE id_producto = ?")) {
                 statement.setString(1, state);
                 statement.setInt(2, productId);
                 if (statement.executeUpdate() != 1) {
                     throw new IllegalArgumentException("Producto no encontrado");
                 }
-                bitacoraDAO.insert(connection, userId, "MODIFICAR",
+                bitacoraDAO.insert(tx, userId, "MODIFICAR",
                         "producto", productId, "Estado cambiado a " + state);
-                connection.commit();
-            } catch (SQLException | RuntimeException exception) {
-                connection.rollback();
-                throw exception;
-            } finally {
-                connection.setAutoCommit(true);
             }
-        }
+            return null;
+        });
     }
 
     public void crearCategoria(String name, String description, int userId)
             throws SQLException {
-        try (Connection connection = ConnectionFactory.getConnection()) {
-            connection.setAutoCommit(false);
-            try (PreparedStatement statement = connection.prepareStatement(
+        TransactionManager.runAtomically("crear categoría de producto", tx -> {
+            try (PreparedStatement statement = tx.prepareStatement(
                     "INSERT INTO categoria_producto (nombre, descripcion, estado) "
                     + "VALUES (?, ?, 'ACTIVO')",
                     PreparedStatement.RETURN_GENERATED_KEYS)) {
@@ -173,52 +155,61 @@ public class InventarioDAO {
                     if (!keys.next()) {
                         throw new SQLException("No se generó la categoría");
                     }
-                    bitacoraDAO.insert(connection, userId, "CREAR",
+                    bitacoraDAO.insert(tx, userId, "CREAR",
                             "categoria_producto", keys.getInt(1), "Categoría creada");
                 }
-                connection.commit();
-            } catch (SQLException | RuntimeException exception) {
-                connection.rollback();
-                throw exception;
-            } finally {
-                connection.setAutoCommit(true);
             }
-        }
+            return null;
+        });
     }
 
     public int move(int idProducto, int idUsuario, String type,
                     int quantity, String reason) throws SQLException {
+        if (idProducto <= 0 || idUsuario <= 0) {
+            throw new IllegalArgumentException("Producto y usuario deben ser válidos");
+        }
+        if (reason == null || reason.isBlank()) {
+            throw new IllegalArgumentException("El motivo del movimiento es obligatorio");
+        }
+        return TransactionManager.inTransaction("movimiento de inventario", tx -> {
+            int stock = lockStock(tx, idProducto);
+            int newStock = calculateNewStock(stock, quantity, type);
+            updateStock(tx, idProducto, newStock);
+            insertMovement(tx, idProducto, idUsuario, type,
+                    quantity, reason.trim());
+            // CU-19 extends CU-18: the alert is evaluated inside the same
+            // transaction so stock and alert are committed or rolled back together
+            evaluateLowStockAlert(tx, idProducto);
+            bitacoraDAO.insert(tx, idUsuario, "MOVER",
+                    "producto", idProducto,
+                    type + " de inventario por " + quantity);
+            return newStock;
+        });
+    }
+
+    static int calculateNewStock(int currentStock, int quantity, String type) {
+        if (currentStock < 0) {
+            throw new IllegalStateException("El stock actual no puede ser negativo");
+        }
         if (quantity <= 0) {
             throw new IllegalArgumentException("La cantidad debe ser mayor que cero");
         }
-        if (!"ENTRADA".equals(type) && !"SALIDA".equals(type)) {
-            throw new IllegalArgumentException("Tipo de movimiento inválido");
-        }
-        try (Connection connection = ConnectionFactory.getConnection()) {
-            connection.setAutoCommit(false);
+        if ("ENTRADA".equals(type)) {
             try {
-                int stock = lockStock(connection, idProducto);
-                int newStock = "ENTRADA".equals(type)
-                        ? stock + quantity
-                        : stock - quantity;
-                if (newStock < 0) {
-                    throw new IllegalArgumentException(
-                            "La salida supera el stock disponible: " + stock);
-                }
-                updateStock(connection, idProducto, newStock);
-                insertMovement(connection, idProducto, idUsuario, type, quantity, reason);
-                bitacoraDAO.insert(connection, idUsuario, "MOVER",
-                        "producto", idProducto,
-                        type + " de inventario por " + quantity);
-                connection.commit();
-                return newStock;
-            } catch (SQLException | RuntimeException exception) {
-                connection.rollback();
-                throw exception;
-            } finally {
-                connection.setAutoCommit(true);
+                return Math.addExact(currentStock, quantity);
+            } catch (ArithmeticException exception) {
+                throw new IllegalArgumentException(
+                        "La entrada excede el stock máximo permitido", exception);
             }
         }
+        if ("SALIDA".equals(type)) {
+            if (quantity > currentStock) {
+                throw new IllegalArgumentException(
+                        "La salida supera el stock disponible: " + currentStock);
+            }
+            return currentStock - quantity;
+        }
+        throw new IllegalArgumentException("Tipo de movimiento inválido");
     }
 
     public List<Object[]> listarMovimientos(int productId) throws SQLException {
@@ -299,6 +290,43 @@ public class InventarioDAO {
                 "UPDATE producto SET stock_actual = ? WHERE id_producto = ?")) {
             statement.setInt(1, stock);
             statement.setInt(2, idProducto);
+            statement.executeUpdate();
+        }
+    }
+
+    /**
+     * Creates an active low-stock alert when the stock reached its minimum
+     * (RN-10, CU-19).
+     *
+     * <p>
+     * The check runs in the application so the rule holds whether or not the
+     * optional {@code trg_alerta_stock} trigger of {@code schema.sql} is
+     * installed; the {@code NOT EXISTS} guard keeps both mechanisms idempotent
+     * and avoids duplicating an alert that is still active for the product.
+     * </p>
+     *
+     * @param connection transactional connection owned by {@link #move(int, int,
+     *                   String, int, String)}
+     * @param idProducto product whose stock was just changed
+     * @throws SQLException if the alert cannot be inserted
+     */
+    private void evaluateLowStockAlert(Connection connection, int idProducto)
+            throws SQLException {
+        String sql = """
+                INSERT INTO alerta_stock
+                (id_producto, fecha_generacion, stock_registrado)
+                SELECT p.id_producto, NOW(), p.stock_actual
+                FROM producto p
+                WHERE p.id_producto = ?
+                  AND p.stock_actual <= p.stock_minimo
+                  AND NOT EXISTS (
+                      SELECT 1 FROM alerta_stock a
+                      WHERE a.id_producto = p.id_producto
+                        AND a.estado = 'ACTIVA'
+                  )
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, idProducto);
             statement.executeUpdate();
         }
     }

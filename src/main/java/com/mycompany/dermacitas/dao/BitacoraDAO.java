@@ -41,7 +41,7 @@ public class BitacoraDAO {
                 statement.setDate(parameter++, java.sql.Date.valueOf(desde));
             }
             if (hasta != null) {
-                statement.setDate(parameter, java.sql.Date.valueOf(hasta));
+                statement.setDate(parameter++, java.sql.Date.valueOf(hasta));
             }
             try (ResultSet result = statement.executeQuery()) {
                 List<RegistroBitacora> entries = new ArrayList<>();
@@ -82,13 +82,6 @@ public class BitacoraDAO {
             }
             statement.setString(5, detail);
             statement.executeUpdate();
-        }
-    }
-
-    public void insert(int idUsuario, String action, String entity,
-                       Integer affectedId, String detail) throws SQLException {
-        try (Connection connection = ConnectionFactory.getConnection()) {
-            insert(connection, idUsuario, action, entity, affectedId, detail);
         }
     }
 }
